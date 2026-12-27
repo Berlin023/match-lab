@@ -18,10 +18,18 @@ td:first-child,th:first-child{text-align:left}
 .blue{background:#1558c0}.green{background:#0a7a43}.amber{background:#ffbf00;color:#111}.red{background:#b3261e}
 .W,.D,.L{display:inline-block;width:17px;margin-left:2px;border-radius:3px;text-align:center;font-size:11px;color:#fff;background:#0a7a43}.D{background:#777}.L{background:#b3261e}
 .scroll{overflow-x:auto}button{padding:9px;margin-top:8px;font:inherit;border-radius:6px;border:1px solid var(--line);background:var(--turf);color:#fff}
+nav{position:sticky;top:0;display:flex;gap:4px;background:var(--bg);padding:6px 0}
+nav button{flex:1;margin:0;padding:9px 2px;font-size:13px;background:var(--card);color:var(--ink)}
+nav button[aria-current=true]{background:var(--turf);color:#fff}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+#cal button{margin:0;padding:8px 0;background:var(--card);color:var(--ink)}
+#cal button.has{border:2px solid var(--good);font-weight:700}#cal button.on{background:var(--turf);color:#fff}
+.leg{display:flex;gap:8px;margin:8px 0}.leg input{width:auto}
 </style></head><body>
 <header><h1>Match Lab</h1><div id="when">Loading data…</div></header>
+<nav id="nav"><button data-t="predict">Predict</button><button data-t="matches">Matches</button><button data-t="slips">Bet slips</button><button data-t="results">My results</button><button data-t="table">Table</button><button data-t="guide">Guide</button></nav>
 <label>League<select id="league"></select></label>
-<label>Upcoming fixture<select id="fx"></select></label>
+<section id="predict"><label>Upcoming fixture<select id="fx"></select></label>
 <div class="g"><label>Home<select id="home"></select></label><label>Away<select id="away"></select></label></div>
 <h2>Bookmaker odds (decimal)</h2><div class="g" id="odds"></div>
 <h2>Recent xG per match (optional)</h2><div class="g" id="xg"></div>
@@ -29,8 +37,17 @@ td:first-child,th:first-child{text-align:left}
 <div id="out"></div>
 <p>Colours: <span class="p blue">70%+</span> <span class="p green">55–69</span> <span class="p amber">40–54</span> <span class="p red">under 40</span></p>
 <h2>Save a prediction</h2><select id="mk"></select><button id="save">Save prediction</button>
-<h2>My results</h2><div id="log" class="scroll"></div><button id="csv">Download as spreadsheet (CSV)</button>
-<h2>League table</h2><div id="tbl" class="scroll"></div>
+</section>
+<section id="matches"><h2>Match calendar</h2><div class="g"><button id="prev">Previous month</button><button id="next">Next month</button></div><h2 id="month"></h2><div id="cal"></div>
+<label>Team history<select id="team"></select></label><div id="list"></div></section>
+<section id="slips"><h2>New bet slip</h2><p>Save predictions first, then tick the ones on your slip.</p><div id="legs"></div>
+<div class="g"><label>Stake (KSh)<input id="stake" type="number" min="1"></label><label>Total odds on slip<input id="total" type="number" step="0.01" min="1"></label></div>
+<label>Monthly spending limit (KSh)<input id="limit" type="number" min="0"></label><p id="spend"></p><button id="addslip">Save bet slip</button><h2>My bet slips</h2><div id="slist"></div></section>
+<section id="results"><h2>My results</h2><div id="stats"></div><h2>Backtest this league</h2><button id="test">Run backtest</button><div id="bt" class="scroll"></div>
+<h2>Backup and restore</h2><button id="backup">Download backup</button><label>Restore from a backup file<input id="restore" type="file" accept=".json"></label><div id="log" class="scroll"></div><button id="csv">Download as spreadsheet (CSV)</button>
+</section>
+<section id="table"><h2>League table</h2><div id="tbl" class="scroll"></div></section>
+<section id="guide"><h2>How to use Match Lab</h2><h2>Quick start</h2><ol><li>Choose a league.</li><li>Pick an upcoming fixture, or choose the home and away teams.</li><li>Type in Betika’s odds. Replace any odds filled in automatically.</li><li>Read the chances and form.</li><li>To keep a prediction, choose a market and tap Save prediction before kick-off.</li></ol><h2>Predict</h2><ul><li>Model is the estimated chance. Odds imply is what the odds suggest, including the bookmaker’s margin.</li><li>Edge compares the two. Green means more than 5%, not a sure win.</li><li>Colours: blue 70% or more, green 55–69, amber 40–54, red under 40.</li><li>xG is expected goals; xGA is expected goals conceded. Fill in both teams’ figures, per match, or leave them blank.</li><li>For injuries, enter how much weaker a side is, for example 10.</li><li>BTTS means both teams to score. Over 2.5 means three goals or more.</li><li>Form and head-to-head are at the bottom.</li></ul><h2>Matches</h2><ul><li>Tap an outlined day to see its games, or pick a team for its history.</li><li>Tap Predict beside an upcoming game.</li></ul><h2>Bet slips</h2><ul><li>Save predictions first, then tick them.</li><li>Enter your stake and the total odds shown on your Betika slip.</li><li>Set a monthly limit. It warns you but cannot stop a bet on Betika.</li></ul><h2>My results</h2><ul><li>See success by market and colour, and download a spreadsheet.</li><li>Run backtest checks the model on this season’s earlier games. Good past results do not guarantee future ones.</li><li>Download a backup weekly. Restoring replaces the records on that device.</li></ul><h2>Good to know</h2><ul><li>Data is checked twice a day and results can arrive late.</li><li>Records stay in this browser only.</li><li>Betting is for over-18s. Never stake money you cannot afford to lose, and do not chase losses.</li></ul></section>
 <script>
 const $=id=>document.getElementById(id);
 const fields=(box,list)=>$(box).innerHTML=list.map(([id,t])=>`<label>${t}<input id="${id}" type="number" step="0.01" min="0" inputmode="decimal"></label>`).join("");
@@ -49,6 +66,14 @@ const stats=m=>({n:m.length,f:avg(m,x=>x.f),a:avg(m,x=>x.a),
   o:100*avg(m,x=>+(x.f+x.a>2)),b:100*avg(m,x=>+(x.f>0&&x.a>0)),
   form:m.map(x=>x.f>x.a?"W":x.f<x.a?"L":"D").join("")});
 
+function base(hv,av,ha,aa,LH,LA){const M=(LH+LA)/2;
+  return [.6*hv.f*av.a/LH+.4*ha.f*aa.a/M*LH/M,.6*av.f*hv.a/LA+.4*aa.f*ha.a/M*LA/M]}
+function probs(eh,ea){
+  const pois=l=>{let p=[Math.exp(-l)];for(let i=1;i<=12;i++)p[i]=p[i-1]*l/i;return p};
+  const ph=pois(eh),pa=pois(ea);let P={h:0,d:0,a:0,o15:0,o:0,o35:0,by:0},T=0;
+  ph.forEach((x,i)=>pa.forEach((y,j)=>{const p=x*y;T+=p;P[i>j?"h":i<j?"a":"d"]+=p;
+    if(i+j>1)P.o15+=p;if(i+j>2)P.o+=p;if(i+j>3)P.o35+=p;if(i&&j)P.by+=p}));
+  for(const k in P)P[k]/=T;P.u=1-P.o;return P}
 function analyse(){
   if($("home").value==$("away").value)$("away").selectedIndex=$("home").selectedIndex?0:1;
   const h=$("home").value,a=$("away").value,out=$("out");
@@ -59,19 +84,13 @@ function analyse(){
   if(hv.n<5||av.n<5){out.innerHTML="<p>Not enough matches for these teams yet (5 home and 5 away needed).</p>";return}
   const v=id=>parseFloat($(id).value)||0;
   // Poisson model: team strength relative to league, 60% venue form, 40% overall form
-  let eh=.6*hv.f*av.a/LH+.4*ha.f*aa.a/M*LH/M;
-  let ea=.6*av.f*hv.a/LA+.4*aa.f*ha.a/M*LA/M;
+  let [eh,ea]=base(hv,av,ha,aa,LH,LA);
   if(v("hx")&&v("axa"))eh=(eh+(v("hx")+v("axa"))/2)/2;
   if(v("ax")&&v("hxa"))ea=(ea+(v("ax")+v("hxa"))/2)/2;
   // pull 20% toward league average so short streaks count for less
   eh=(.8*eh+.2*LH)*(1-v("hat")/100)*(1+v("ade")/100);
   ea=(.8*ea+.2*LA)*(1-v("aat")/100)*(1+v("hde")/100);
-  const pois=l=>{let p=[Math.exp(-l)];for(let i=1;i<=12;i++)p[i]=p[i-1]*l/i;return p};
-  const ph=pois(eh),pa=pois(ea);let P={h:0,d:0,a:0,o15:0,o:0,o35:0,by:0},T=0;
-  ph.forEach((x,i)=>pa.forEach((y,j)=>{const p=x*y;T+=p;
-    P[i>j?"h":i<j?"a":"d"]+=p;
-    if(i+j>1)P.o15+=p;if(i+j>2)P.o+=p;if(i+j>3)P.o35+=p;if(i&&j)P.by+=p}));
-  for(const k in P)P[k]/=T;P.u=1-P.o;
+  const P=probs(eh,ea);
   const table=(head,rows)=>`<table><tr>${head.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.join("")}</table>`;
   const row=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join("")}</tr>`;
   const pc=x=>(100*x).toFixed(0)+"%";
@@ -88,7 +107,7 @@ function analyse(){
    +`<p>Green means the model sees more than 5% edge. It is not a sure win; check why the bookmaker disagrees.</p><h2>Form</h2>`
    +table(["","Scored","Conceded","O2.5","BTTS"],[...sets.map(([n,s])=>row([`${n} (${s.n})<br><small>${s.form} (oldest first)</small>`,s.f.toFixed(2),s.a.toFixed(2),s.o.toFixed(0)+"%",s.b.toFixed(0)+"%"])),
      row(["League average per team",M.toFixed(2),M.toFixed(2),lo.toFixed(0)+"%",lb.toFixed(0)+"%"])])
-   +`<p>League home goals ${LH.toFixed(2)}, away goals ${LA.toFixed(2)}.</p>`;
+   +`<p>League home goals ${LH.toFixed(2)}, away goals ${LA.toFixed(2)}.</p>`+h2h(h,a);
 }
 let now,log=[];
 const tone=p=>{const n=Math.round(100*p);return n>=70?"blue":n>=55?"green":n>=40?"amber":"red"};
@@ -98,6 +117,7 @@ const won={h:(x,y)=>x>y,d:(x,y)=>x==y,a:(x,y)=>x<y,o15:(x,y)=>x+y>1,o:(x,y)=>x+y
 function result(r){const g=D.leagues[r.league].games.find(g=>g[1]==r.h&&g[2]==r.a&&g[0]>=r.date);
   return g?{score:g[3]+"-"+g[4],ok:won[r.m](g[3],g[4])}:null}
 function showLog(){
+  picked.clear();showStats();showSlips();
   let n=0,w=0,profit=0;
   const rows=log.map((r,i)=>{const x=result(r);
     if(x){n++;w+=x.ok;if(r.odd)profit+=x.ok?r.odd-1:-1}
@@ -110,6 +130,86 @@ $("save").onclick=()=>{if(!now)return;const m=$("mk").value,f=D.fixtures[$("fx")
 $("log").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){log.splice(i,1);keep();showLog()}};
 $("csv").onclick=()=>{const t=["date,home,away,market,probability,odds,score,correct",...log.map(r=>{const x=result(r);return [r.date,r.h,r.a,r.name,r.p.toFixed(3),r.odd,x?"="+'"'+x.score+'"':"",x?x.ok:""].join()})].join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="predictions.csv";a.click()};
+const tabs=["predict","matches","slips","results","table","guide"];
+function go(t){tabs.forEach(x=>$(x).hidden=x!=t);document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.t==t))}
+$("nav").onclick=e=>{if(e.target.dataset.t)go(e.target.dataset.t)};go("predict");
+let ym=new Date().toLocaleDateString("en-CA").slice(0,7),day="";
+function showMatches(){
+  const lg=$("league").value,team=$("team").value;
+  const all=[...L.games.map(g=>({date:g[0],h:g[1],a:g[2],score:g[3]+" - "+g[4]})),
+    ...D.fixtures.map((f,i)=>({date:f.date,h:f.home,a:f.away,i,league:f.league})).filter(f=>f.league==lg&&!L.games.some(g=>g[0]==f.date&&g[1]==f.home))].sort((x,y)=>x.date.localeCompare(y.date));
+  const [y,m]=ym.split("-").map(Number),first=(new Date(y,m-1,1).getDay()+6)%7,days=new Date(y,m,0).getDate();
+  $("month").textContent=new Date(y,m-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  let c=["Mo","Tu","We","Th","Fr","Sa","Su"].map(d=>`<b>${d}</b>`).join("")+"<span></span>".repeat(first);
+  for(let d=1;d<=days;d++){const k=`${ym}-${String(d).padStart(2,"0")}`;c+=`<button data-d="${k}" class="${all.some(x=>x.date==k)?"has":""} ${k==day?"on":""}">${d}</button>`}
+  $("cal").innerHTML=c;
+  const row=x=>`<tr><td>${x.date}<br>${x.h} v ${x.a}</td><td>${x.score??`<button data-f="${x.i}">Predict</button>`}</td></tr>`;
+  const list=(title,a)=>`<h2>${title}</h2>${a.length?`<table>${a.map(row).join("")}</table>`:"<p>No matches.</p>"}`;
+  $("list").innerHTML=team?list(team,all.filter(x=>x.h==team||x.a==team).reverse())
+    :day?list("Matches on "+day,all.filter(x=>x.date==day))
+    :list("Upcoming",all.filter(x=>!x.score))+list("Latest results",all.filter(x=>x.score).slice(-15).reverse());
+}
+const move=n=>{const [y,m]=ym.split("-").map(Number);ym=new Date(y,m-1+n,15).toLocaleDateString("en-CA").slice(0,7);day="";showMatches()};
+$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
+$("cal").onclick=e=>{const d=e.target.dataset.d;if(d){day=day==d?"":d;$("team").value="";showMatches()}};
+$("team").onchange=()=>showMatches();
+$("list").onclick=e=>{const i=e.target.dataset.f;if(i!==undefined){$("fx").value=i;$("fx").onchange();go("predict")}};
+let slips=[],picked=new Set();
+try{slips=JSON.parse(localStorage.getItem("slips"))||[]}catch(e){}
+const keepSlips=()=>{try{localStorage.setItem("slips",JSON.stringify(slips))}catch(e){alert("Could not save on this device.")}};
+const label=r=>`${r.h} v ${r.a}: ${r.name}`;
+const state=s=>{const x=s.legs.map(result);return x.some(r=>r&&!r.ok)?"Lost":x.every(r=>r)?"Won":"Waiting"};
+function showSlips(){
+  const open=log.map((r,i)=>[r,i]).filter(([r])=>!result(r));
+  $("legs").innerHTML=open.map(([r,i])=>`<label class="leg"><input type="checkbox" data-i="${i}" ${picked.has(i)?"checked":""}>${label(r)}${r.odd?" at "+r.odd:""}</label>`).join("")||"<p>No upcoming saved predictions.</p>";
+  let n=0,w=0,staked=0,back=0;
+  const rows=slips.map((s,i)=>{const st=state(s);if(st!="Waiting"){n++;staked+=s.stake;if(st=="Won"){w++;back+=s.stake*s.odds}}
+    return `<tr><td>${s.legs.map(label).join("<br>")}<br><small>KSh ${s.stake} at ${s.odds}</small></td><td>${st}</td><td><button data-s="${i}" aria-label="Delete">✕</button></td></tr>`}).reverse();
+  $("spend").innerHTML=`Staked this month: KSh ${spent()}${limit?" of KSh "+limit:""}${limit&&spent()>=limit?". <b>Limit reached.</b>":""}`;
+  $("slist").innerHTML=`<p>Slips won: ${w} of ${n}${n?` (${Math.round(100*w/n)}%)`:""}. Staked KSh ${staked}, returned KSh ${back.toFixed(0)}, net KSh ${(back-staked).toFixed(0)}.</p><table>${rows.join("")}</table>`;
+}
+$("legs").onchange=e=>{const i=+e.target.dataset.i;e.target.checked?picked.add(i):picked.delete(i);
+  const t=[...picked].reduce((p,i)=>p*(log[i].odd||0),1);$("total").value=picked.size&&t?t.toFixed(2):""};
+$("addslip").onclick=()=>{const stake=+$("stake").value,odds=+$("total").value;
+  if(!picked.size||!(stake>0)||!(odds>1)){alert("Tick at least one prediction and enter a stake and total odds.");return}
+  if(limit&&spent()+stake>limit&&!confirm(`This takes you over your monthly limit of KSh ${limit}. Save anyway?`))return;
+  slips.push({date:today(),stake,odds,legs:[...picked].map(i=>log[i])});picked.clear();$("stake").value=$("total").value="";keepSlips();showSlips()};
+$("slist").onclick=e=>{const i=e.target.dataset.s;if(i!==undefined){slips.splice(i,1);keepSlips();showSlips()}};
+function showStats(){
+  const done=log.map(r=>[r,result(r)]).filter(x=>x[1]);
+  const group=(title,key)=>{const g={};done.forEach(([r,x])=>{const v=g[key(r)]??=[0,0];v[0]+=x.ok;v[1]++});
+    return `<table><tr><th>${title}</th><th>Correct</th><th>Success</th></tr>${Object.entries(g).map(([k,[w,n]])=>`<tr><td>${k}</td><td>${w}/${n}</td><td>${Math.round(100*w/n)}%</td></tr>`).join("")}</table>`};
+  const kinds={h:"Home win",d:"Draw",a:"Away win",o15:"Over 1.5",o:"Over 2.5",u:"Under 2.5",o35:"Over 3.5",by:"BTTS yes"};
+  $("stats").innerHTML=done.length?group("Market",r=>kinds[r.m])+group("Colour",r=>tone(r.p)):"<p>Success rates appear after your first settled prediction.</p>";
+}
+function h2h(h,a){const m=L.games.filter(g=>g[1]==h&&g[2]==a||g[1]==a&&g[2]==h).reverse();
+  return "<h2>Head to head</h2>"+(m.length?`<table>${m.map(g=>`<tr><td>${g[0]}<br>${g[1]} v ${g[2]}</td><td>${g[3]} - ${g[4]}</td></tr>`).join("")}</table>`:"<p>No meetings in these two seasons.</p>")}
+$("test").onclick=()=>{
+  const real=L,t={},LH=avg(real.games,g=>g[3]),kinds={h:"Home win",d:"Draw",a:"Away win",o:"Over 2.5",u:"Under 2.5",by:"BTTS yes"};
+  for(const g of real.games.filter(g=>g[5]==real.season)){
+    const past=real.games.filter(x=>x[0]<g[0]);L={games:past,season:real.season};
+    const hv=stats(last10(g[1],"home")),av=stats(last10(g[2],"away"));
+    if(hv.n<5||av.n<5)continue;
+    const lh=avg(past,x=>x[3]),la=avg(past,x=>x[4]);
+    let [eh,ea]=base(hv,av,stats(last10(g[1])),stats(last10(g[2])),lh,la);
+    const P=probs(.8*eh+.2*lh,.8*ea+.2*la),odds=g[6]||[];
+    Object.keys(kinds).forEach((k,i)=>{const r=t[k]??={n:0,w:0,bets:0,profit:0},ok=won[k](g[3],g[4]),odd=k=="by"?0:odds[i];
+      if(P[k]>=.55){r.n++;r.w+=ok}
+      if(odd&&P[k]*odd-1>.05){r.bets++;r.profit+=ok?odd-1:-1}});
+  }
+  L=real;
+  $("bt").innerHTML=`<table><tr><th>${real.name} this season</th><th>Picks 55%+ correct</th><th>Value bets</th><th>Profit (units)</th></tr>${Object.entries(t).map(([k,r])=>`<tr><td>${kinds[k]}</td><td>${r.w}/${r.n}</td><td>${r.bets}</td><td>${r.bets?r.profit.toFixed(1):"–"}</td></tr>`).join("")}</table>`;
+};
+let limit=0;try{limit=+localStorage.getItem("limit")||0}catch(e){}
+$("limit").value=limit||"";
+$("limit").onchange=()=>{limit=+$("limit").value||0;try{localStorage.setItem("limit",limit)}catch(e){}showSlips()};
+const today=()=>new Date().toLocaleDateString("en-CA"),spent=()=>slips.filter(s=>s.date?.slice(0,7)==today().slice(0,7)).reduce((t,s)=>t+s.stake,0);
+$("backup").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({log,slips,limit})],{type:"application/json"}));a.download="matchlab-backup-"+today()+".json";a.click()};
+$("restore").onchange=async e=>{try{const b=JSON.parse(await e.target.files[0].text());
+  if(!Array.isArray(b.log)||!Array.isArray(b.slips))throw 0;
+  if(!confirm("Replace the records on this device with the backup?"))return;
+  log=b.log;slips=b.slips;limit=+b.limit||0;$("limit").value=limit||"";keep();keepSlips();try{localStorage.setItem("limit",limit)}catch(x){}showLog();
+}catch(x){alert("That is not a Match Lab backup file.")}e.target.value=""};
 function showTable(){
   const t={};
   L.games.filter(g=>g[5]==L.season).forEach(g=>[[g[1],g[3],g[4]],[g[2],g[4],g[3]]].forEach(([n,f,a])=>{
@@ -123,9 +223,10 @@ function setLeague(){
   const teams=[...new Set(L.games.filter(g=>g[5]==L.season).flatMap(g=>[g[1],g[2]]))].sort();
   $("home").innerHTML=$("away").innerHTML=opts(teams.map(t=>[t,t]));$("away").selectedIndex=1;
   $("fx").innerHTML=opts([["","Pick teams myself"],...D.fixtures.map((f,i)=>[i,f]).filter(([,f])=>f.league==$("league").value).map(([i,f])=>[i,`${f.date}: ${f.home} v ${f.away}`])]);
-  reset();showTable();
+  $("bt").innerHTML="";$("team").innerHTML=opts([["","All teams"],...teams.map(t=>[t,t])]);day="";
+  reset();showTable();showMatches();
 }
-function reset(){document.querySelectorAll("input").forEach(i=>i.value="");analyse()}
+function reset(){document.querySelectorAll("#odds input,#xg input,#inj input").forEach(i=>i.value="");analyse()}
 $("league").onchange=setLeague;
 $("home").onchange=$("away").onchange=()=>{$("fx").value="";reset()};
 $("fx").onchange=()=>{const f=D.fixtures[$("fx").value];if($("fx").value){$("home").value=f.home;$("away").value=f.away;reset();for(const k in f.odds)$(k).value=f.odds[k]||"";analyse()}};

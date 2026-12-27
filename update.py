@@ -26,8 +26,9 @@ for code, name in LEAGUES.items():
     for s in SEASONS:
         for r in rows(f"mmz4281/{s}/{code}.csv"):
             if r.get("FTHG") and r.get("FTAG"):
-                games.append([date(r["Date"]), r["HomeTeam"], r["AwayTeam"], int(r["FTHG"]), int(r["FTAG"]), s])
-    data["leagues"][code] = {"name": name, "season": SEASONS[1], "games": sorted(games)}
+                games.append([date(r["Date"]), r["HomeTeam"], r["AwayTeam"], int(r["FTHG"]), int(r["FTAG"]), s,
+                    [num(r,"B365H","AvgH"), num(r,"B365D","AvgD"), num(r,"B365A","AvgA"), num(r,"B365>2.5","Avg>2.5"), num(r,"B365<2.5","Avg<2.5")]])
+    data["leagues"][code] = {"name": name, "season": SEASONS[1], "games": sorted(games, key=lambda g: g[:3])}
 for r in rows("fixtures.csv"):
     if r.get("Div") in LEAGUES and date(r["Date"]) >= today.isoformat():
         data["fixtures"].append({"league": r["Div"], "date": date(r["Date"]), "home": r["HomeTeam"], "away": r["AwayTeam"],
