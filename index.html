@@ -72,14 +72,14 @@ function analyse(){
     P[i>j?"h":i<j?"a":"d"]+=p;
     if(i+j>1)P.o15+=p;if(i+j>2)P.o+=p;if(i+j>3)P.o35+=p;if(i&&j)P.by+=p}));
   for(const k in P)P[k]/=T;P.u=1-P.o;
-  now={h,a,P,names};const m=$("mk").value;
-  $("mk").innerHTML=opts(Object.entries(names));if(m)$("mk").value=m;
   const table=(head,rows)=>`<table><tr>${head.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.join("")}</table>`;
   const row=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join("")}</tr>`;
   const pc=x=>(100*x).toFixed(0)+"%";
   const sets=[[h+" last 10",ha],[h+" at home",hv],[a+" last 10",aa],[a+" away",av]];
   const lo=100*avg(ref,g=>+(g[3]+g[4]>2)),lb=100*avg(ref,g=>+(g[3]>0&&g[4]>0));
   const names={h:h+" win",d:"Draw",a:a+" win",o15:"Over 1.5",o:"Over 2.5",u:"Under 2.5",o35:"Over 3.5",by:"BTTS yes"};
+  now={h,a,P,names};const m=$("mk").value;
+  $("mk").innerHTML=opts(Object.entries(names));if(m)$("mk").value=m;
   const market=Object.keys(names).map(k=>{
     const odd=["h","d","a","o","u","by"].includes(k)?v(k):0, ev=odd?P[k]*odd-1:null;
     return row([names[k],`<span class="p ${tone(P[k])}">${pc(P[k])}</span>`,odd?pc(1/odd):"–",ev===null?"–":`<span class="${ev>.05?"v":""}">${(100*ev).toFixed(0)}%</span>`])});
