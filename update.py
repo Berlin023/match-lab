@@ -1,6 +1,8 @@
 import csv, io, json, datetime as dt, urllib.request
 
-LEAGUES = {"E0":"Premier League","E1":"Championship","SP1":"La Liga","I1":"Serie A","D1":"Bundesliga","F1":"Ligue 1","B1":"Jupiler Pro League"}
+LEAGUES = {"E0":"Premier League","E1":"Championship","SP1":"La Liga","I1":"Serie A","D1":"Bundesliga","F1":"Ligue 1","B1":"Jupiler Pro League",
+  "E2":"League One","E3":"League Two","SC0":"Scottish Premiership","SP2":"La Liga 2","I2":"Serie B",
+  "D2":"2. Bundesliga","F2":"Ligue 2","N1":"Eredivisie","P1":"Primeira Liga","T1":"Turkish Super Lig","G1":"Greek Super League"}
 BASE = "https://www.football-data.co.uk/"
 today = dt.date.today()
 start = today.year if today.month >= 7 else today.year - 1
