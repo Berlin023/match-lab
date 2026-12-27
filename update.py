@@ -1,0 +1,37 @@
+import csv, io, json, datetime as dt, urllib.request
+
+LEAGUES = {"E0":"Premier League","E1":"Championship","SP1":"La Liga","I1":"Serie A","D1":"Bundesliga","F1":"Ligue 1"}
+BASE = "https://www.football-data.co.uk/"
+today = dt.date.today()
+start = today.year if today.month >= 7 else today.year - 1
+SEASONS = [f"{y%100:02d}{(y+1)%100:02d}" for y in (start-1, start)]
+
+def rows(path):
+    req = urllib.request.Request(BASE + path, headers={"User-Agent": "personal-stats-app"})
+    text = urllib.request.urlopen(req, timeout=60).read().decode("utf-8-sig", errors="replace")
+    return list(csv.DictReader(io.StringIO(text)))
+
+def date(s):
+    d, m, y = s.split("/")
+    return dt.date(int(y) + (2000 if len(y) == 2 else 0), int(m), int(d)).isoformat()
+
+def num(r, *keys):
+    for k in keys:
+        try: return float(r[k])
+        except (KeyError, TypeError, ValueError): pass
+
+data = {"updated": dt.datetime.now(dt.timezone.utc).isoformat(), "leagues": {}, "fixtures": []}
+for code, name in LEAGUES.items():
+    games = []
+    for s in SEASONS:
+        for r in rows(f"mmz4281/{s}/{code}.csv"):
+            if r.get("FTHG") and r.get("FTAG"):
+                games.append([date(r["Date"]), r["HomeTeam"], r["AwayTeam"], int(r["FTHG"]), int(r["FTAG"]), s])
+    data["leagues"][code] = {"name": name, "season": SEASONS[1], "games": sorted(games)}
+for r in rows("fixtures.csv"):
+    if r.get("Div") in LEAGUES and date(r["Date"]) >= today.isoformat():
+        data["fixtures"].append({"league": r["Div"], "date": date(r["Date"]), "home": r["HomeTeam"], "away": r["AwayTeam"],
+            "odds": {"h": num(r,"B365H","AvgH"), "d": num(r,"B365D","AvgD"), "a": num(r,"B365A","AvgA"),
+                     "o": num(r,"B365>2.5","Avg>2.5"), "u": num(r,"B365<2.5","Avg<2.5")}})
+with open("data.json", "w") as f:
+    json.dump(data, f)

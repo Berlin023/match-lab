@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Match Lab</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:light dark;--bg:#eef3ef;--card:#fff;--ink:#12251d;--line:#c5d3ca;--turf:#0f3d2e;--good:#0a7a43}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1a14;--card:#14271e;--ink:#e8f0eb;--line:#2d473a;--good:#55d695}}
+body{margin:0 auto;max-width:640px;padding:12px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+header{background:var(--turf);color:#fff;padding:14px;border-radius:8px}
+h1{margin:0;font-size:1.6rem}h2{font-size:1.1rem;margin-top:22px}
+label{display:block;margin-top:8px}
+select,input{width:100%;box-sizing:border-box;padding:9px;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+.v{color:var(--good);font-weight:700}
+</style></head><body>
+<header><h1>Match Lab</h1><div id="when">Loading data…</div></header>
+<label>League<select id="league"></select></label>
+<label>Upcoming fixture<select id="fx"></select></label>
+<div class="g"><label>Home<select id="home"></select></label><label>Away<select id="away"></select></label></div>
+<h2>Bookmaker odds (decimal)</h2><div class="g" id="odds"></div>
+<h2>Recent xG per match (optional)</h2><div class="g" id="xg"></div>
+<h2>Injuries and suspensions</h2><div class="g" id="inj"></div>
+<div id="out"></div>
+<script>
+const $=id=>document.getElementById(id);
+const fields=(box,list)=>$(box).innerHTML=list.map(([id,t])=>`<label>${t}<input id="${id}" type="number" step="0.01" min="0" inputmode="decimal"></label>`).join("");
+fields("odds",[["h","Home win"],["d","Draw"],["a","Away win"],["o","Over 2.5"],["u","Under 2.5"],["by","BTTS yes"]]);
+fields("xg",[["hx","Home xG"],["hxa","Home xGA"],["ax","Away xG"],["axa","Away xGA"]]);
+fields("inj",[["hat","Home attack weakened %"],["hde","Home defence weakened %"],["aat","Away attack weakened %"],["ade","Away defence weakened %"]]);
+const opts=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+const avg=(a,f)=>a.length?a.reduce((s,x)=>s+f(x),0)/a.length:0;
+let D,L;
+
+function last10(team,where){
+  return L.games.filter(g=>where!="away"&&g[1]==team||where!="home"&&g[2]==team).slice(-10)
+   .map(g=>g[1]==team?{f:g[3],a:g[4]}:{f:g[4],a:g[3]});
+}
+const stats=m=>({n:m.length,f:avg(m,x=>x.f),a:avg(m,x=>x.a),
+  o:100*avg(m,x=>+(x.f+x.a>2)),b:100*avg(m,x=>+(x.f>0&&x.a>0)),
+  form:m.map(x=>x.f>x.a?"W":x.f<x.a?"L":"D").join("")});
+
+function analyse(){
+  const h=$("home").value,a=$("away").value,out=$("out");
+  if(h==a){out.innerHTML="<p>Choose two different teams.</p>";return}
+  const cur=L.games.filter(g=>g[5]==L.season), ref=cur.length>=60?cur:L.games;
+  const LH=avg(ref,g=>g[3]),LA=avg(ref,g=>g[4]),M=(LH+LA)/2;
+  const hv=stats(last10(h,"home")),av=stats(last10(a,"away")),ha=stats(last10(h)),aa=stats(last10(a));
+  if(hv.n<5||av.n<5){out.innerHTML="<p>Not enough matches for these teams yet (5 home and 5 away needed).</p>";return}
+  const v=id=>parseFloat($(id).value)||0;
+  // Poisson model: team strength relative to league, 60% venue form, 40% overall form
+  let eh=.6*hv.f*av.a/LH+.4*ha.f*aa.a/M*LH/M;
+  let ea=.6*av.f*hv.a/LA+.4*aa.f*ha.a/M*LA/M;
+  if(v("hx")&&v("axa"))eh=(eh+(v("hx")+v("axa"))/2)/2;
+  if(v("ax")&&v("hxa"))ea=(ea+(v("ax")+v("hxa"))/2)/2;
+  // pull 20% toward league average so short streaks count for less
+  eh=(.8*eh+.2*LH)*(1-v("hat")/100)*(1+v("ade")/100);
+  ea=(.8*ea+.2*LA)*(1-v("aat")/100)*(1+v("hde")/100);
+  const pois=l=>{let p=[Math.exp(-l)];for(let i=1;i<=12;i++)p[i]=p[i-1]*l/i;return p};
+  const ph=pois(eh),pa=pois(ea);let P={h:0,d:0,a:0,o15:0,o:0,o35:0,by:0},T=0;
+  ph.forEach((x,i)=>pa.forEach((y,j)=>{const p=x*y;T+=p;
+    P[i>j?"h":i<j?"a":"d"]+=p;
+    if(i+j>1)P.o15+=p;if(i+j>2)P.o+=p;if(i+j>3)P.o35+=p;if(i&&j)P.by+=p}));
+  for(const k in P)P[k]/=T;P.u=1-P.o;
+  const table=(head,rows)=>`<table><tr>${head.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.join("")}</table>`;
+  const row=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join("")}</tr>`;
+  const pc=x=>(100*x).toFixed(0)+"%";
+  const sets=[[h+" last 10",ha],[h+" at home",hv],[a+" last 10",aa],[a+" away",av]];
+  const lo=100*avg(ref,g=>+(g[3]+g[4]>2)),lb=100*avg(ref,g=>+(g[3]>0&&g[4]>0));
+  const names={h:h+" win",d:"Draw",a:a+" win",o15:"Over 1.5",o:"Over 2.5",u:"Under 2.5",o35:"Over 3.5",by:"BTTS yes"};
+  const market=Object.keys(names).map(k=>{
+    const odd=["h","d","a","o","u","by"].includes(k)?v(k):0, ev=odd?P[k]*odd-1:null;
+    return row([names[k],pc(P[k]),odd?pc(1/odd):"–",ev===null?"–":`<span class="${ev>.05?"v":""}">${(100*ev).toFixed(0)}%</span>`])});
+  out.innerHTML=`<h2>Estimated chances</h2><p>Expected goals: ${h} ${eh.toFixed(2)}, ${a} ${ea.toFixed(2)}</p>`
+   +table(["Market","Model","Odds imply","Edge"],market)
+   +`<p>Green means the model sees more than 5% edge. It is not a sure win; check why the bookmaker disagrees.</p><h2>Form</h2>`
+   +table(["","Scored","Conceded","O2.5","BTTS"],[...sets.map(([n,s])=>row([`${n} (${s.n})<br><small>${s.form} (oldest first)</small>`,s.f.toFixed(2),s.a.toFixed(2),s.o.toFixed(0)+"%",s.b.toFixed(0)+"%"])),
+     row(["League average per team",M.toFixed(2),M.toFixed(2),lo.toFixed(0)+"%",lb.toFixed(0)+"%"])])
+   +`<p>League home goals ${LH.toFixed(2)}, away goals ${LA.toFixed(2)}.</p>`;
+}
+function setLeague(){
+  L=D.leagues[$("league").value];
+  const teams=[...new Set(L.games.filter(g=>g[5]==L.season).flatMap(g=>[g[1],g[2]]))].sort();
+  $("home").innerHTML=$("away").innerHTML=opts(teams.map(t=>[t,t]));$("away").selectedIndex=1;
+  $("fx").innerHTML=opts([["","Pick teams myself"],...D.fixtures.map((f,i)=>[i,f]).filter(([,f])=>f.league==$("league").value).map(([i,f])=>[i,`${f.date}: ${f.home} v ${f.away}`])]);
+  reset();
+}
+function reset(){document.querySelectorAll("input").forEach(i=>i.value="");analyse()}
+$("league").onchange=setLeague;
+$("home").onchange=$("away").onchange=()=>{$("fx").value="";reset()};
+$("fx").onchange=()=>{const f=D.fixtures[$("fx").value];if($("fx").value){$("home").value=f.home;$("away").value=f.away;reset();for(const k in f.odds)$(k).value=f.odds[k]||"";analyse()}};
+document.addEventListener("input",e=>{if(e.target.tagName=="INPUT")analyse()});
+fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{D=d;
+  $("when").textContent="Data updated "+new Date(d.updated).toLocaleString();
+  $("league").innerHTML=opts(Object.entries(d.leagues).map(([k,l])=>[k,l.name]));setLeague();
+}).catch(()=>$("when").textContent="No data yet. Run the workflow in the Actions tab, then reload.");
+</script></body></html>
