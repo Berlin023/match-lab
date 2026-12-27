@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Match Lab</title>
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#eef3ef;--card:#fff;--ink:#12251d;--line:#c5d3ca;--turf:#0f3d2e;--good:#0a7a43}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1a14;--card:#14271e;--ink:#e8f0eb;--line:#2d473a;--good:#55d695}}
@@ -26,6 +27,27 @@ nav button[aria-current=true]{background:var(--turf);color:#fff}
 #cal button.has{border:2px solid var(--good);font-weight:700}#cal button.on{background:var(--turf);color:#fff}
 .leg{display:flex;gap:8px;margin:8px 0}.leg input{width:auto}
 summary{margin-top:14px;font-weight:700;cursor:pointer;padding:6px 0}
+:root{--bg:#f2f5f1;--card:#fff;--line:#dbe4dc;--turf:#0b3b2c;--lime:#c8f542}
+@media(prefers-color-scheme:dark){:root{--bg:#08130e;--card:#12231b;--line:#274035}}
+body{font:16px/1.45 Barlow,system-ui,sans-serif;padding:12px 12px 96px}
+h1,h2,#hero b{font-family:'Barlow Condensed',Impact,sans-serif}
+header{border-radius:16px;padding:18px;background:repeating-linear-gradient(90deg,#0b3b2c 0 48px,#0e4533 48px 96px)}
+h1{font-size:2.2rem;line-height:1}h2{font-size:1.45rem;margin:24px 0 8px}
+select,input{border-radius:10px;padding:12px}
+button{border-radius:10px;padding:11px 14px;font-weight:600;cursor:pointer}
+table{border-radius:12px;overflow:hidden}td,th{padding:10px 8px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin-top:12px}summary{margin:0;padding:10px 0}
+nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:5;max-width:680px;margin:auto;gap:0;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{border:0;font-size:11px;padding:4px 0;background:none}
+nav button::before{display:block;font-size:20px}
+[data-t=predict]::before{content:"⚽"}[data-t=matches]::before{content:"📅"}[data-t=slips]::before{content:"🎫"}[data-t=results]::before{content:"📈"}[data-t=table]::before{content:"🏆"}[data-t=guide]::before{content:"📖"}
+nav button[aria-current=true]{background:var(--lime);color:#0b3b2c}
+#hero{margin-top:18px;padding:16px;border-radius:16px;background:var(--turf);color:#fff;text-align:center}
+#hero .t{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}#hero b{font-size:1.6rem;line-height:1.05}
+#bar{display:flex;gap:3px;margin:14px 0 6px}#bar span{min-width:44px;padding:8px 0;border-radius:6px;background:#ffffff26;font-weight:600}#bar span.top{background:var(--lime);color:#0b3b2c}
+#hero small{display:flex;justify-content:space-between}
+section table button{padding:7px 10px}
+:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
 </style></head><body>
 <header><h1>Match Lab</h1><div id="when">Loading data…</div></header>
 <nav id="nav"><button data-t="predict">Predict</button><button data-t="matches">Matches</button><button data-t="slips">Bet slips</button><button data-t="results">My results</button><button data-t="table">Table</button><button data-t="guide">Guide</button></nav>
@@ -80,6 +102,8 @@ function base(h,a,games,date){
     for(const k in t)t[k]={a:s[k][0]/s[k][1],d:s[k][2]/s[k][3]};
   }
   return [LH*t[h].a*t[a].d,LA*t[a].a*t[h].d]}
+function hero(h,a,P,eh,ea){const m=Math.max(P.h,P.d,P.a);
+  return `<div id="hero"><div class="t"><b>${h}</b><span>v</span><b>${a}</b></div><div id="bar">${[P.h,P.d,P.a].map(p=>`<span class="${p==m?"top":""}" style="flex:${p}">${Math.round(100*p)}%</span>`).join("")}</div><small><span>Home win</span><span>Draw</span><span>Away win</span></small><p>Expected goals ${eh.toFixed(2)} to ${ea.toFixed(2)}</p></div>`}
 function probs(eh,ea){
   const pois=l=>{let p=[Math.exp(-l)];for(let i=1;i<=12;i++)p[i]=p[i-1]*l/i;return p};
   const ph=pois(eh),pa=pois(ea);let P={h:0,d:0,a:0,o15:0,o:0,o35:0,by:0},T=0;
@@ -114,7 +138,7 @@ function analyse(){
   const market=Object.keys(names).map(k=>{
     const odd=["h","d","a","o","u","by"].includes(k)?v(k):0, ev=odd?P[k]*odd-1:null;
     return row([names[k],`<span class="p ${tone(P[k])}">${pc(P[k])}</span>`,odd?pc(1/odd):"–",ev===null?"–":`<span class="${ev>.05?"v":""}">${(100*ev).toFixed(0)}%</span>`])});
-  out.innerHTML=(Math.min(ha.n,aa.n)<10?"<p><b>Limited history for one of these teams. Treat these figures with caution.</b></p>":"")+`<h2>Estimated chances</h2><p>Expected goals: ${h} ${eh.toFixed(2)}, ${a} ${ea.toFixed(2)}</p>`
+  out.innerHTML=(Math.min(ha.n,aa.n)<10?"<p><b>Limited history for one of these teams. Treat these figures with caution.</b></p>":"")+hero(h,a,P,eh,ea)+`<h2>Estimated chances</h2>`
    +table(["Market","Model","Odds imply","Edge"],market)
    +`<p>Green means the model sees more than 5% edge. It is not a sure win; check why the bookmaker disagrees.</p><h2>Form</h2>`
    +table(["","Scored","Conceded","O2.5","BTTS"],[...sets.map(([n,s])=>row([`${n} (${s.n})<br><small>${s.form} (oldest first)</small>`,s.f.toFixed(2),s.a.toFixed(2),s.o.toFixed(0)+"%",s.b.toFixed(0)+"%"])),
@@ -144,7 +168,7 @@ $("csv").onclick=()=>{const t=["date,home,away,market,probability,odds,score,cor
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="predictions.csv";a.click()};
 const tabs=["predict","matches","slips","results","table","guide"];
 function go(t){tabs.forEach(x=>$(x).hidden=x!=t);document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.t==t))}
-$("nav").onclick=e=>{if(e.target.dataset.t)go(e.target.dataset.t)};go("predict");
+$("nav").onclick=e=>{if(e.target.dataset.t){go(e.target.dataset.t);window.scrollTo?.(0,0)}};go("predict");
 let ym=new Date().toLocaleDateString("en-CA").slice(0,7),day="";
 function showMatches(){
   const lg=$("league").value,team=$("team").value;
