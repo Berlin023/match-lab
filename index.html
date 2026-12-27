@@ -117,7 +117,7 @@ function analyse(){
   const cur=L.games.filter(g=>g[5]==L.season), ref=cur.length>=60?cur:L.games;
   const LH=avg(ref,g=>g[3]),LA=avg(ref,g=>g[4]),M=(LH+LA)/2;
   const hv=stats(last10(h,"home")),av=stats(last10(a,"away")),ha=stats(last10(h)),aa=stats(last10(a));
-  if(hv.n<5||av.n<5){out.innerHTML="<p>Not enough matches for these teams yet (5 home and 5 away needed).</p>";return}
+  const need=$("league").value=="CL"?2:5;if(hv.n<need||av.n<need){out.innerHTML=`<p>Not enough matches for these teams yet (${need} home and ${need} away needed).</p>`;return}
   const v=id=>parseFloat($(id).value)||0;
   // Poisson model: opponent-adjusted ratings, recent games count more
   let [eh,ea]=base(h,a,L.games,new Date().toISOString());
