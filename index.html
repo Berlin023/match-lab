@@ -4,7 +4,7 @@
 <style>
 :root{color-scheme:light dark;--bg:#eef3ef;--card:#fff;--ink:#12251d;--line:#c5d3ca;--turf:#0f3d2e;--good:#0a7a43}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1a14;--card:#14271e;--ink:#e8f0eb;--line:#2d473a;--good:#55d695}}
-body{margin:0 auto;max-width:640px;padding:12px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+body{margin:0 auto;max-width:680px;padding:12px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
 header{background:var(--turf);color:#fff;padding:14px;border-radius:8px}
 h1{margin:0;font-size:1.6rem}h2{font-size:1.1rem;margin-top:22px}
 label{display:block;margin-top:8px}
@@ -14,6 +14,10 @@ table{width:100%;border-collapse:collapse;background:var(--card)}
 td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
 td:first-child,th:first-child{text-align:left}
 .v{color:var(--good);font-weight:700}
+.p{display:inline-block;min-width:42px;padding:2px 6px;border-radius:4px;text-align:center;font-weight:700;color:#fff}
+.blue{background:#1558c0}.green{background:#0a7a43}.amber{background:#ffbf00;color:#111}.red{background:#b3261e}
+.W,.D,.L{display:inline-block;width:17px;margin-left:2px;border-radius:3px;text-align:center;font-size:11px;color:#fff;background:#0a7a43}.D{background:#777}.L{background:#b3261e}
+.scroll{overflow-x:auto}button{padding:9px;margin-top:8px;font:inherit;border-radius:6px;border:1px solid var(--line);background:var(--turf);color:#fff}
 </style></head><body>
 <header><h1>Match Lab</h1><div id="when">Loading data…</div></header>
 <label>League<select id="league"></select></label>
@@ -23,6 +27,10 @@ td:first-child,th:first-child{text-align:left}
 <h2>Recent xG per match (optional)</h2><div class="g" id="xg"></div>
 <h2>Injuries and suspensions</h2><div class="g" id="inj"></div>
 <div id="out"></div>
+<p>Colours: <span class="p blue">70%+</span> <span class="p green">55–69</span> <span class="p amber">40–54</span> <span class="p red">under 40</span></p>
+<h2>Save a prediction</h2><select id="mk"></select><button id="save">Save prediction</button>
+<h2>My results</h2><div id="log" class="scroll"></div><button id="csv">Download as spreadsheet (CSV)</button>
+<h2>League table</h2><div id="tbl" class="scroll"></div>
 <script>
 const $=id=>document.getElementById(id);
 const fields=(box,list)=>$(box).innerHTML=list.map(([id,t])=>`<label>${t}<input id="${id}" type="number" step="0.01" min="0" inputmode="decimal"></label>`).join("");
@@ -63,6 +71,8 @@ function analyse(){
     P[i>j?"h":i<j?"a":"d"]+=p;
     if(i+j>1)P.o15+=p;if(i+j>2)P.o+=p;if(i+j>3)P.o35+=p;if(i&&j)P.by+=p}));
   for(const k in P)P[k]/=T;P.u=1-P.o;
+  now={h,a,P,names};const m=$("mk").value;
+  $("mk").innerHTML=opts(Object.entries(names));if(m)$("mk").value=m;
   const table=(head,rows)=>`<table><tr>${head.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.join("")}</table>`;
   const row=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join("")}</tr>`;
   const pc=x=>(100*x).toFixed(0)+"%";
@@ -71,7 +81,7 @@ function analyse(){
   const names={h:h+" win",d:"Draw",a:a+" win",o15:"Over 1.5",o:"Over 2.5",u:"Under 2.5",o35:"Over 3.5",by:"BTTS yes"};
   const market=Object.keys(names).map(k=>{
     const odd=["h","d","a","o","u","by"].includes(k)?v(k):0, ev=odd?P[k]*odd-1:null;
-    return row([names[k],pc(P[k]),odd?pc(1/odd):"–",ev===null?"–":`<span class="${ev>.05?"v":""}">${(100*ev).toFixed(0)}%</span>`])});
+    return row([names[k],`<span class="p ${tone(P[k])}">${pc(P[k])}</span>`,odd?pc(1/odd):"–",ev===null?"–":`<span class="${ev>.05?"v":""}">${(100*ev).toFixed(0)}%</span>`])});
   out.innerHTML=`<h2>Estimated chances</h2><p>Expected goals: ${h} ${eh.toFixed(2)}, ${a} ${ea.toFixed(2)}</p>`
    +table(["Market","Model","Odds imply","Edge"],market)
    +`<p>Green means the model sees more than 5% edge. It is not a sure win; check why the bookmaker disagrees.</p><h2>Form</h2>`
@@ -79,12 +89,40 @@ function analyse(){
      row(["League average per team",M.toFixed(2),M.toFixed(2),lo.toFixed(0)+"%",lb.toFixed(0)+"%"])])
    +`<p>League home goals ${LH.toFixed(2)}, away goals ${LA.toFixed(2)}.</p>`;
 }
+let now,log=[];
+const tone=p=>{const n=Math.round(100*p);return n>=70?"blue":n>=55?"green":n>=40?"amber":"red"};
+try{log=JSON.parse(localStorage.getItem("log"))||[]}catch(e){}
+const keep=()=>{try{localStorage.setItem("log",JSON.stringify(log))}catch(e){alert("Could not save on this device.")}};
+const won={h:(x,y)=>x>y,d:(x,y)=>x==y,a:(x,y)=>x<y,o15:(x,y)=>x+y>1,o:(x,y)=>x+y>2,u:(x,y)=>x+y<3,o35:(x,y)=>x+y>3,by:(x,y)=>x>0&&y>0};
+function result(r){const g=D.leagues[r.league].games.find(g=>g[1]==r.h&&g[2]==r.a&&g[0]>=r.date);
+  return g?{score:g[3]+"-"+g[4],ok:won[r.m](g[3],g[4])}:null}
+function showLog(){
+  let n=0,w=0,profit=0;
+  const rows=log.map((r,i)=>{const x=result(r);
+    if(x){n++;w+=x.ok;if(r.odd)profit+=x.ok?r.odd-1:-1}
+    return `<tr><td>${r.date} ${r.h} v ${r.a}<br><small>${r.name}, ${Math.round(100*r.p)}%${r.odd?" at "+r.odd:""}</small></td><td>${x?x.score+(x.ok?" ✅":" ❌"):"Waiting"}</td><td><button data-i="${i}" aria-label="Delete">✕</button></td></tr>`}).reverse();
+  $("log").innerHTML=rows.length?`<p>${w} of ${n} correct. Profit at 1 unit per prediction with odds: ${profit.toFixed(2)}</p><table>${rows.join("")}</table>`:"<p>Nothing saved yet. Choose a market and tap Save prediction.</p>";
+}
+$("save").onclick=()=>{if(!now)return;const m=$("mk").value,f=D.fixtures[$("fx").value];
+  const date=$("fx").value&&f?f.date:new Date().toLocaleDateString("en-CA");
+  log.push({date,league:$("league").value,h:now.h,a:now.a,m,name:now.names[m],p:now.P[m],odd:$(m)?parseFloat($(m).value)||0:0});keep();showLog()};
+$("log").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){log.splice(i,1);keep();showLog()}};
+$("csv").onclick=()=>{const t=["date,home,away,market,probability,odds,score,correct",...log.map(r=>{const x=result(r);return [r.date,r.h,r.a,r.name,r.p.toFixed(3),r.odd,x?"="+'"'+x.score+'"':"",x?x.ok:""].join()})].join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="predictions.csv";a.click()};
+function showTable(){
+  const t={};
+  L.games.filter(g=>g[5]==L.season).forEach(g=>[[g[1],g[3],g[4]],[g[2],g[4],g[3]]].forEach(([n,f,a])=>{
+    const r=t[n]??={n,P:0,W:0,D:0,L:0,F:0,A:0,pts:0,form:[]},k=f>a?"W":f<a?"L":"D";
+    r.P++;r[k]++;r.F+=f;r.A+=a;r.pts+=k=="W"?3:k=="D"?1:0;r.form.push(k)}));
+  const s=Object.values(t).sort((x,y)=>y.pts-x.pts||(y.F-y.A)-(x.F-x.A)||y.F-x.F);
+  $("tbl").innerHTML=`<table><tr><th>Team</th>${["P","W","D","L","Goals","GD","Pts","Form"].map(h=>`<th>${h}</th>`).join("")}</tr>${s.map((r,i)=>`<tr><td>${i+1}. ${r.n}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.F}:${r.A}</td><td>${r.F-r.A}</td><td><b>${r.pts}</b></td><td style="white-space:nowrap">${r.form.slice(-5).map(k=>`<span class="${k}">${k}</span>`).join("")}</td></tr>`).join("")}</table><p><small>Points deductions are not included.</small></p>`;
+}
 function setLeague(){
   L=D.leagues[$("league").value];
   const teams=[...new Set(L.games.filter(g=>g[5]==L.season).flatMap(g=>[g[1],g[2]]))].sort();
   $("home").innerHTML=$("away").innerHTML=opts(teams.map(t=>[t,t]));$("away").selectedIndex=1;
   $("fx").innerHTML=opts([["","Pick teams myself"],...D.fixtures.map((f,i)=>[i,f]).filter(([,f])=>f.league==$("league").value).map(([i,f])=>[i,`${f.date}: ${f.home} v ${f.away}`])]);
-  reset();
+  reset();showTable();
 }
 function reset(){document.querySelectorAll("input").forEach(i=>i.value="");analyse()}
 $("league").onchange=setLeague;
@@ -93,6 +131,6 @@ $("fx").onchange=()=>{const f=D.fixtures[$("fx").value];if($("fx").value){$("hom
 document.addEventListener("input",e=>{if(e.target.tagName=="INPUT")analyse()});
 fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{D=d;
   $("when").textContent="Data updated "+new Date(d.updated).toLocaleString();
-  $("league").innerHTML=opts(Object.entries(d.leagues).map(([k,l])=>[k,l.name]));setLeague();
+  $("league").innerHTML=opts(Object.entries(d.leagues).map(([k,l])=>[k,l.name]));setLeague();showLog();
 }).catch(()=>$("when").textContent="No data yet. Run the workflow in the Actions tab, then reload.");
 </script></body></html>
