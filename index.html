@@ -25,6 +25,7 @@ nav button[aria-current=true]{background:var(--turf);color:#fff}
 #cal button{margin:0;padding:8px 0;background:var(--card);color:var(--ink)}
 #cal button.has{border:2px solid var(--good);font-weight:700}#cal button.on{background:var(--turf);color:#fff}
 .leg{display:flex;gap:8px;margin:8px 0}.leg input{width:auto}
+summary{margin-top:14px;font-weight:700;cursor:pointer;padding:6px 0}
 </style></head><body>
 <header><h1>Match Lab</h1><div id="when">Loading data…</div></header>
 <nav id="nav"><button data-t="predict">Predict</button><button data-t="matches">Matches</button><button data-t="slips">Bet slips</button><button data-t="results">My results</button><button data-t="table">Table</button><button data-t="guide">Guide</button></nav>
@@ -32,9 +33,10 @@ nav button[aria-current=true]{background:var(--turf);color:#fff}
 <section id="predict"><label>Upcoming fixture<select id="fx"></select></label>
 <div class="g"><label>Home<select id="home"></select></label><label>Away<select id="away"></select></label></div>
 <h2>Bookmaker odds (decimal)</h2><div class="g" id="odds"></div>
-<h2>Recent xG per match (optional)</h2><div class="g" id="xg"></div>
-<h2>Injuries and suspensions</h2><div class="g" id="inj"></div>
+<details><summary>Recent xG per match (optional)</summary><div class="g" id="xg"></div></details>
+<details><summary>Injuries and suspensions (optional)</summary><div class="g" id="inj"></div></details>
 <div id="out"></div>
+<details><summary>League table</summary><div id="tbl2" class="scroll"></div></details>
 <p>Colours: <span class="p blue">70%+</span> <span class="p green">55–69</span> <span class="p amber">40–54</span> <span class="p red">under 40</span></p>
 <h2>Save a prediction</h2><select id="mk"></select><button id="save">Save prediction</button> <button id="toslip">Add to bet slip</button><p id="added" aria-live="polite"></p>
 </section>
@@ -42,12 +44,12 @@ nav button[aria-current=true]{background:var(--turf);color:#fff}
 <label>Team history<select id="team"></select></label><div id="list"></div></section>
 <section id="slips"><h2>New bet slip</h2><p>Save predictions first, then tick the ones on your slip.</p><div id="legs"></div>
 <div class="g"><label>Stake (KSh)<input id="stake" type="number" min="1"></label><label>Total odds on slip<input id="total" type="number" step="0.01" min="1"></label></div>
-<label>Monthly spending limit (KSh)<input id="limit" type="number" min="0"></label><p id="spend"></p><button id="addslip">Save bet slip</button><h2>My bet slips</h2><div id="slist"></div></section>
+<label>Monthly spending limit (KSh)<input id="limit" type="number" min="0"></label><p id="spend"></p><label>Betika share link (optional)<input id="link" type="text" placeholder="Paste the link or share message"></label><button id="addslip">Save bet slip</button><h2>My bet slips</h2><div id="slist"></div></section>
 <section id="results"><h2>My results</h2><div id="stats"></div><h2>Backtest this league</h2><button id="test">Run backtest</button><div id="bt" class="scroll"></div>
 <h2>Backup and restore</h2><button id="backup">Download backup</button><label>Restore from a backup file<input id="restore" type="file" accept=".json"></label><div id="log" class="scroll"></div><button id="csv">Download as spreadsheet (CSV)</button>
 </section>
 <section id="table"><h2>League table</h2><div id="tbl" class="scroll"></div></section>
-<section id="guide"><h2>How to use Match Lab</h2><p><b>Match Lab is a statistics tool, not a source of sure tips.</b> It is for over-18s only. You can lose money betting. Anyone who wants to earn money from this app must check Kenya’s gambling rules first.</p><h2>Quick start</h2><ol><li>Choose a league.</li><li>Pick an upcoming fixture, or choose the home and away teams.</li><li>Type in Betika’s odds. Replace any odds filled in automatically.</li><li>Read the chances and form.</li><li>To keep a prediction, choose a market and tap Save prediction before kick-off.</li></ol><h2>Predict</h2><ul><li>Model is the estimated chance. Odds imply is what the odds suggest, including the bookmaker’s margin.</li><li>Edge compares the two. Green means more than 5%, not a sure win.</li><li>Colours: blue 70% or more, green 55–69, amber 40–54, red under 40.</li><li>xG is expected goals; xGA is expected goals conceded. Fill in both teams’ figures, per match, or leave them blank.</li><li>For injuries, enter how much weaker a side is, for example 10.</li><li>BTTS means both teams to score. Over 2.5 means three goals or more.</li><li>Form and head-to-head are at the bottom.</li></ul><h2>Matches</h2><ul><li>Tap an outlined day to see its games, or pick a team for its history.</li><li>Tap Predict beside an upcoming game.</li></ul><h2>Bet slips</h2><ul><li>For a multiple bet, choose a league and game on Predict, pick a market and tap Add to bet slip. Repeat for other games or leagues, then open Bet slips.</li><li>Every selection must win for the slip to win, so each extra one lowers your chance.</li><li>Enter your stake and the total odds shown on your Betika slip.</li><li>Set a monthly limit. It warns you but cannot stop a bet on Betika.</li></ul><h2>My results</h2><ul><li>See success by market and colour, and download a spreadsheet.</li><li>Run backtest checks the model on this season’s earlier games. Good past results do not guarantee future ones.</li><li>Download a backup weekly. Restoring replaces the records on that device.</li></ul><h2>Good to know</h2><ul><li>Data is checked twice a day and results can arrive late.</li><li>Records stay in this browser only.</li><li>Betting is for over-18s. Never stake money you cannot afford to lose, and do not chase losses.</li></ul></section>
+<section id="guide"><h2>How to use Match Lab</h2><p><b>Match Lab is a statistics tool, not a source of sure tips.</b> It is for over-18s only. You can lose money betting. Anyone who wants to earn money from this app must check Kenya’s gambling rules first.</p><h2>Quick start</h2><ol><li>Choose a league.</li><li>Pick an upcoming fixture, or choose the home and away teams.</li><li>Type in Betika’s odds. Replace any odds filled in automatically.</li><li>Read the chances and form.</li><li>To keep a prediction, choose a market and tap Save prediction before kick-off.</li></ol><h2>Predict</h2><ul><li>Model is the estimated chance. Odds imply is what the odds suggest, including the bookmaker’s margin.</li><li>Edge compares the two. Green means more than 5%, not a sure win.</li><li>Colours: blue 70% or more, green 55–69, amber 40–54, red under 40.</li><li>xG is expected goals; xGA is expected goals conceded. Fill in both teams’ figures, per match, or leave them blank.</li><li>For injuries, enter how much weaker a side is, for example 10.</li><li>BTTS means both teams to score. Over 2.5 means three goals or more.</li><li>Form and head-to-head are at the bottom.</li></ul><h2>Matches</h2><ul><li>Tap an outlined day to see its games, or pick a team for its history.</li><li>Tap Predict beside an upcoming game.</li></ul><h2>Bet slips</h2><ul><li>For a multiple bet, choose a league and game on Predict, pick a market and tap Add to bet slip. Repeat for other games or leagues, then open Bet slips.</li><li>Every selection must win for the slip to win, so each extra one lowers your chance.</li><li>Enter your stake and the total odds shown on your Betika slip.</li><li>You can edit or delete a slip until its first game starts. To record a slip from Betika only, paste its share link, enter stake and odds, then mark it Won or Lost.</li><li>Set a monthly limit. It warns you but cannot stop a bet on Betika.</li></ul><h2>My results</h2><ul><li>See success by market and colour, and download a spreadsheet.</li><li>Run backtest checks the model on this season’s earlier games. Good past results do not guarantee future ones.</li><li>Download a backup weekly. Restoring replaces the records on that device.</li></ul><h2>Good to know</h2><ul><li>Data is checked twice a day and results can arrive late.</li><li>Records stay in this browser only.</li><li>Betting is for over-18s. Never stake money you cannot afford to lose, and do not chase losses.</li></ul></section>
 <script>
 const $=id=>document.getElementById(id);
 const fields=(box,list)=>$(box).innerHTML=list.map(([id,t])=>`<label>${t}<input id="${id}" type="number" step="0.01" min="0" inputmode="decimal"></label>`).join("");
@@ -66,8 +68,18 @@ const stats=m=>({n:m.length,f:avg(m,x=>x.f),a:avg(m,x=>x.a),
   o:100*avg(m,x=>+(x.f+x.a>2)),b:100*avg(m,x=>+(x.f>0&&x.a>0)),
   form:m.map(x=>x.f>x.a?"W":x.f<x.a?"L":"D").join("")});
 
-function base(hv,av,ha,aa,LH,LA){const M=(LH+LA)/2;
-  return [.6*hv.f*av.a/LH+.4*ha.f*aa.a/M*LH/M,.6*av.f*hv.a/LA+.4*aa.f*ha.a/M*LA/M]}
+function base(h,a,games,date){
+  const t={},now=Date.parse(date),LH=avg(games,g=>g[3]),LA=avg(games,g=>g[4]);
+  const G=games.map(g=>[g[1],g[2],g[3],g[4],Math.pow(.5,(now-Date.parse(g[0]))/864e5/180)]);
+  G.forEach(g=>{t[g[0]]??={a:1,d:1};t[g[1]]??={a:1,d:1}});
+  for(let i=0;i<8;i++){
+    const s={};for(const k in t)s[k]=[3,3,3,3];
+    for(const [x,y,f,c,w] of G){const p=s[x],q=s[y];
+      p[0]+=w*f/LH;p[1]+=w*t[y].d;p[2]+=w*c/LA;p[3]+=w*t[y].a;
+      q[0]+=w*c/LA;q[1]+=w*t[x].d;q[2]+=w*f/LH;q[3]+=w*t[x].a}
+    for(const k in t)t[k]={a:s[k][0]/s[k][1],d:s[k][2]/s[k][3]};
+  }
+  return [LH*t[h].a*t[a].d,LA*t[a].a*t[h].d]}
 function probs(eh,ea){
   const pois=l=>{let p=[Math.exp(-l)];for(let i=1;i<=12;i++)p[i]=p[i-1]*l/i;return p};
   const ph=pois(eh),pa=pois(ea);let P={h:0,d:0,a:0,o15:0,o:0,o35:0,by:0},T=0;
@@ -83,13 +95,13 @@ function analyse(){
   const hv=stats(last10(h,"home")),av=stats(last10(a,"away")),ha=stats(last10(h)),aa=stats(last10(a));
   if(hv.n<5||av.n<5){out.innerHTML="<p>Not enough matches for these teams yet (5 home and 5 away needed).</p>";return}
   const v=id=>parseFloat($(id).value)||0;
-  // Poisson model: team strength relative to league, 60% venue form, 40% overall form
-  let [eh,ea]=base(hv,av,ha,aa,LH,LA);
+  // Poisson model: opponent-adjusted ratings, recent games count more
+  let [eh,ea]=base(h,a,L.games,new Date().toISOString());
   if(v("hx")&&v("axa"))eh=(eh+(v("hx")+v("axa"))/2)/2;
   if(v("ax")&&v("hxa"))ea=(ea+(v("ax")+v("hxa"))/2)/2;
   // pull 20% toward league average so short streaks count for less
-  eh=(.8*eh+.2*LH)*(1-v("hat")/100)*(1+v("ade")/100);
-  ea=(.8*ea+.2*LA)*(1-v("aat")/100)*(1+v("hde")/100);
+  eh=eh*(1-v("hat")/100)*(1+v("ade")/100);
+  ea=ea*(1-v("aat")/100)*(1+v("hde")/100);
   const P=probs(eh,ea);
   const table=(head,rows)=>`<table><tr>${head.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.join("")}</table>`;
   const row=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join("")}</tr>`;
@@ -102,7 +114,7 @@ function analyse(){
   const market=Object.keys(names).map(k=>{
     const odd=["h","d","a","o","u","by"].includes(k)?v(k):0, ev=odd?P[k]*odd-1:null;
     return row([names[k],`<span class="p ${tone(P[k])}">${pc(P[k])}</span>`,odd?pc(1/odd):"–",ev===null?"–":`<span class="${ev>.05?"v":""}">${(100*ev).toFixed(0)}%</span>`])});
-  out.innerHTML=`<h2>Estimated chances</h2><p>Expected goals: ${h} ${eh.toFixed(2)}, ${a} ${ea.toFixed(2)}</p>`
+  out.innerHTML=(Math.min(ha.n,aa.n)<10?"<p><b>Limited history for one of these teams. Treat these figures with caution.</b></p>":"")+`<h2>Estimated chances</h2><p>Expected goals: ${h} ${eh.toFixed(2)}, ${a} ${ea.toFixed(2)}</p>`
    +table(["Market","Model","Odds imply","Edge"],market)
    +`<p>Green means the model sees more than 5% edge. It is not a sure win; check why the bookmaker disagrees.</p><h2>Form</h2>`
    +table(["","Scored","Conceded","O2.5","BTTS"],[...sets.map(([n,s])=>row([`${n} (${s.n})<br><small>${s.form} (oldest first)</small>`,s.f.toFixed(2),s.a.toFixed(2),s.o.toFixed(0)+"%",s.b.toFixed(0)+"%"])),
@@ -126,7 +138,7 @@ function showLog(){
 }
 $("save").onclick=()=>{if(!now)return;const m=$("mk").value,f=D.fixtures[$("fx").value];
   const date=$("fx").value&&f?f.date:new Date().toLocaleDateString("en-CA");
-  log.push({date,league:$("league").value,h:now.h,a:now.a,m,name:now.names[m],p:now.P[m],odd:$(m)?parseFloat($(m).value)||0:0});keep();showLog()};
+  log.push({date,time:$("fx").value&&f?f.time||"00:00":"23:59",league:$("league").value,h:now.h,a:now.a,m,name:now.names[m],p:now.P[m],odd:$(m)?parseFloat($(m).value)||0:0});keep();showLog()};
 $("log").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){log.splice(i,1);picked.clear();$("total").value="";keep();showLog()}};
 $("csv").onclick=()=>{const t=["date,home,away,market,probability,odds,score,correct",...log.map(r=>{const x=result(r);return [r.date,r.h,r.a,r.name,r.p.toFixed(3),r.odd,x?"="+'"'+x.score+'"':"",x?x.ok:""].join()})].join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="predictions.csv";a.click()};
@@ -159,13 +171,18 @@ try{slips=JSON.parse(localStorage.getItem("slips"))||[]}catch(e){}
 const keepSlips=()=>{try{localStorage.setItem("slips",JSON.stringify(slips))}catch(e){alert("Could not save on this device.")}};
 const total=()=>{const t=[...picked].reduce((p,i)=>p*(log[i].odd||0),1);$("total").value=picked.size&&t?t.toFixed(2):""};
 const label=r=>`${r.h} v ${r.a}: ${r.name}`;
-const state=s=>{const x=s.legs.map(result);return x.some(r=>r&&!r.ok)?"Lost":x.every(r=>r)?"Won":"Waiting"};
+let editing=null;
+const state=s=>{if(!s.legs.length)return s.manual||"Waiting";const x=s.legs.map(result);return x.some(r=>r&&!r.ok)?"Lost":x.every(r=>r)?"Won":"Waiting"};
+const locked=s=>{const uk=new Date().toLocaleString("sv-SE",{timeZone:"Europe/London"});return s.legs.some(r=>result(r)||uk>=r.date+" "+(r.time||"00:00"))};
+const same=(x,y)=>x.h==y.h&&x.a==y.a&&x.m==y.m&&x.date==y.date;
+const safe=u=>/^https:\/\/(www\.)?betika\.com\/[\w\-\/?=&.%]*$/.test(u||"");
 function showSlips(){
   const open=log.map((r,i)=>[r,i]).filter(([r])=>!result(r));
   $("legs").innerHTML=open.map(([r,i])=>`<label class="leg"><input type="checkbox" data-i="${i}" ${picked.has(i)?"checked":""}>${label(r)}${r.odd?" at "+r.odd:""}</label>`).join("")||"<p>No upcoming saved predictions.</p>";
   let n=0,w=0,staked=0,back=0;
   const rows=slips.map((s,i)=>{const st=state(s);if(st!="Waiting"){n++;staked+=s.stake;if(st=="Won"){w++;back+=s.stake*s.odds}}
-    return `<tr><td>${s.legs.map(label).join("<br>")}<br><small>KSh ${s.stake} at ${s.odds}</small></td><td>${st}</td><td><button data-s="${i}" aria-label="Delete">✕</button></td></tr>`}).reverse();
+    const lock=s.legs.length?locked(s):st!="Waiting",old=st=="Waiting"&&s.date&&Date.now()-Date.parse(s.date)>7*864e5;
+    return `<tr><td>${s.legs.map(label).join("<br>")||"Betika slip"}<br><small>KSh ${s.stake} at ${s.odds}</small>${safe(s.link)?`<br><a href="${s.link}" target="_blank" rel="noopener">Open on Betika</a>`:""}</td><td>${st}${!s.legs.length&&st=="Waiting"?`<br><button data-w="${i}">Won</button> <button data-l="${i}">Lost</button>`:""}</td><td>${lock?"":`<button data-e="${i}">Edit</button> `}${!lock||old?`<button data-s="${i}" aria-label="Delete">✕</button>`:""}</td></tr>`}).reverse();
   $("spend").innerHTML=`Staked this month: KSh ${spent()}${limit?" of KSh "+limit:""}${limit&&spent()>=limit?". <b>Limit reached.</b>":""}`;
   $("slist").innerHTML=`<p>Slips won: ${w} of ${n}${n?` (${Math.round(100*w/n)}%)`:""}. Staked KSh ${staked}, returned KSh ${back.toFixed(0)}, net KSh ${(back-staked).toFixed(0)}.</p><table>${rows.join("")}</table>`;
 }
@@ -173,11 +190,23 @@ $("legs").onchange=e=>{const i=+e.target.dataset.i;e.target.checked?picked.add(i
   total()};
 $("toslip").onclick=()=>{if(!now)return;const n=log.length;$("save").onclick();if(log.length==n)return;
   picked.add(n);total();showSlips();$("added").textContent=`${picked.size} selection(s) on your slip. Add more games, or open Bet slips.`};
-$("addslip").onclick=()=>{const stake=+$("stake").value,odds=+$("total").value;
-  if(!picked.size||!(stake>0)||!(odds>1)){alert("Tick at least one prediction and enter a stake and total odds.");return}
-  if(limit&&spent()+stake>limit&&!confirm(`This takes you over your monthly limit of KSh ${limit}. Save anyway?`))return;
-  slips.push({date:today(),stake,odds,legs:[...picked].map(i=>log[i])});picked.clear();$("added").textContent="";$("stake").value=$("total").value="";keepSlips();showSlips()};
-$("slist").onclick=e=>{const i=e.target.dataset.s;if(i!==undefined){slips.splice(i,1);keepSlips();showSlips()}};
+$("addslip").onclick=()=>{const stake=+$("stake").value,odds=+$("total").value,link=($("link").value.match(/https:\/\/\S+/)||[""])[0];
+  if($("link").value&&!safe(link)){alert("Paste a betika.com link.");return}
+  if((!picked.size&&!link)||!(stake>0)||!(odds>1)){alert("Tick a prediction or paste your Betika link, then enter stake and total odds.");return}
+  const old=editing===null?null:slips[editing];
+  if(old&&old.legs.length&&locked(old)){alert("This slip has started and can no longer be changed.");return}
+  const extra=old&&old.date?.slice(0,7)==today().slice(0,7)?old.stake:0;
+  if(limit&&spent()-extra+stake>limit&&!confirm(`This takes you over your monthly limit of KSh ${limit}. Save anyway?`))return;
+  const slip={date:old?old.date:today(),stake,odds,link,legs:[...picked].map(i=>log[i])};
+  old?slips[editing]=slip:slips.push(slip);
+  editing=null;picked.clear();$("added").textContent="";$("stake").value=$("total").value=$("link").value="";keepSlips();showSlips()};
+$("slist").onclick=e=>{const {s,e:ed,w,l}=e.target.dataset;
+  if(s!==undefined&&confirm("Delete this slip?")){slips.splice(s,1);editing=null}
+  if(w!==undefined)slips[w].manual="Won";
+  if(l!==undefined)slips[l].manual="Lost";
+  if(ed!==undefined){editing=+ed;const x=slips[ed];picked=new Set(x.legs.map(r=>{let i=log.findIndex(q=>same(q,r));if(i<0)i=log.push(r)-1;return i}));
+    $("stake").value=x.stake;$("total").value=x.odds;$("link").value=x.link||"";keep();showSlips();$("stake").scrollIntoView();return}
+  keepSlips();showSlips()};
 function showStats(){
   const done=log.map(r=>[r,result(r)]).filter(x=>x[1]);
   const group=(title,key)=>{const g={};done.forEach(([r,x])=>{const v=g[key(r)]??=[0,0];v[0]+=x.ok;v[1]++});
@@ -193,9 +222,9 @@ $("test").onclick=()=>{
     const past=real.games.filter(x=>x[0]<g[0]);L={games:past,season:real.season};
     const hv=stats(last10(g[1],"home")),av=stats(last10(g[2],"away"));
     if(hv.n<5||av.n<5)continue;
-    const lh=avg(past,x=>x[3]),la=avg(past,x=>x[4]);
-    let [eh,ea]=base(hv,av,stats(last10(g[1])),stats(last10(g[2])),lh,la);
-    const P=probs(.8*eh+.2*lh,.8*ea+.2*la),odds=g[6]||[];
+    const none=0;
+    const [eh,ea]=base(g[1],g[2],past,g[0]);
+    const P=probs(eh,ea),odds=g[6]||[];
     Object.keys(kinds).forEach((k,i)=>{const r=t[k]??={n:0,w:0,bets:0,profit:0},ok=won[k](g[3],g[4]),odd=k=="by"?0:odds[i];
       if(P[k]>=.55){r.n++;r.w+=ok}
       if(odd&&P[k]*odd-1>.05){r.bets++;r.profit+=ok?odd-1:-1}});
@@ -220,6 +249,7 @@ function showTable(){
     r.P++;r[k]++;r.F+=f;r.A+=a;r.pts+=k=="W"?3:k=="D"?1:0;r.form.push(k)}));
   const s=Object.values(t).sort((x,y)=>y.pts-x.pts||(y.F-y.A)-(x.F-x.A)||y.F-x.F);
   $("tbl").innerHTML=`<table><tr><th>Team</th>${["P","W","D","L","Goals","GD","Pts","Form"].map(h=>`<th>${h}</th>`).join("")}</tr>${s.map((r,i)=>`<tr><td>${i+1}. ${r.n}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.F}:${r.A}</td><td>${r.F-r.A}</td><td><b>${r.pts}</b></td><td style="white-space:nowrap">${r.form.slice(-5).map(k=>`<span class="${k}">${k}</span>`).join("")}</td></tr>`).join("")}</table><p><small>Points deductions are not included.</small></p>`;
+  $("tbl2").innerHTML=$("tbl").innerHTML;
 }
 function setLeague(){
   L=D.leagues[$("league").value];

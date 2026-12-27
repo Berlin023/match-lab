@@ -33,7 +33,7 @@ for code, name in LEAGUES.items():
     data["leagues"][code] = {"name": name, "season": SEASONS[1], "games": sorted(games, key=lambda g: g[:3])}
 for r in rows("fixtures.csv"):
     if r.get("Div") in LEAGUES and date(r["Date"]) >= today.isoformat():
-        data["fixtures"].append({"league": r["Div"], "date": date(r["Date"]), "home": r["HomeTeam"], "away": r["AwayTeam"],
+        data["fixtures"].append({"league": r["Div"], "date": date(r["Date"]), "time": r.get("Time"), "home": r["HomeTeam"], "away": r["AwayTeam"],
             "odds": {"h": num(r,"B365H","AvgH"), "d": num(r,"B365D","AvgD"), "a": num(r,"B365A","AvgA"),
                      "o": num(r,"B365>2.5","Avg>2.5"), "u": num(r,"B365<2.5","Avg<2.5")}})
 with open("data.json", "w") as f:
