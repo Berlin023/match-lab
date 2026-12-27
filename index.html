@@ -50,6 +50,7 @@ const stats=m=>({n:m.length,f:avg(m,x=>x.f),a:avg(m,x=>x.a),
   form:m.map(x=>x.f>x.a?"W":x.f<x.a?"L":"D").join("")});
 
 function analyse(){
+  if($("home").value==$("away").value)$("away").selectedIndex=$("home").selectedIndex?0:1;
   const h=$("home").value,a=$("away").value,out=$("out");
   if(h==a){out.innerHTML="<p>Choose two different teams.</p>";return}
   const cur=L.games.filter(g=>g[5]==L.season), ref=cur.length>=60?cur:L.games;
