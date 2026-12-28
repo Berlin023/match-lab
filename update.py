@@ -1,4 +1,4 @@
-import csv, io, json, os, datetime as dt, urllib.request
+import collections, csv, io, json, os, time, datetime as dt, urllib.request
 from zoneinfo import ZoneInfo
 
 LEAGUES = {"E0":"Premier League","E1":"Championship","SP1":"La Liga","I1":"Serie A","D1":"Bundesliga","F1":"Ligue 1","B1":"Jupiler Pro League",
@@ -61,7 +61,54 @@ def champions_league(token):
         data["leagues"]["CL"] = {"name": "Champions League", "season": max(g[5] for g in games), "games": sorted(games, key=lambda g: g[:3])}
         data["fixtures"] += fixtures
 
+def quicker_results(token):
+    """Add finished matches that Football-Data.co.uk has not published yet."""
+    codes = {"E0":"PL","E1":"ELC","SP1":"PD","I1":"SA","D1":"BL1","F1":"FL1","N1":"DED","P1":"PPL"}
+    for code, comp in codes.items():
+        time.sleep(7)  # free plan: 10 calls a minute
+        try:
+            req = urllib.request.Request(f"https://api.football-data.org/v4/competitions/{comp}/matches?status=FINISHED", headers={"X-Auth-Token": token})
+            matches = json.load(urllib.request.urlopen(req, timeout=60))["matches"]
+        except Exception as e:
+            print(comp, "skipped:", e)
+            continue
+        league = data["leagues"][code]
+        season, games = league["season"], league["games"]
+        current = {(g[0], g[3], g[4]): [] for g in games if g[5] == season}
+        for g in games:
+            if g[5] == season:
+                current[(g[0], g[3], g[4])].append(g)
+        found = []
+        for m in matches:
+            ft = m["score"].get("fullTime") or {}
+            if ft.get("home") is None:
+                continue
+            day = dt.datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/London")).date().isoformat()
+            found.append((day, m["homeTeam"]["shortName"], m["awayTeam"]["shortName"], ft["home"], ft["away"]))
+        # learn how the two sources spell each team, from matches both already have
+        votes = collections.defaultdict(collections.Counter)
+        for day, h, a, x, y in found:
+            for g in current.get((day, x, y), []):
+                votes[h][g[1]] += 1
+                votes[a][g[2]] += 1
+        names = {}
+        for k, c in votes.items():
+            top = c.most_common(2)
+            if top[0][1] >= 3 and (len(top) == 1 or top[0][1] >= 2 * top[1][1]):
+                names[k] = top[0][0]
+        have = {(g[1], g[2]) for g in games if g[5] == season}
+        for day, h, a, x, y in found:
+            h2, a2 = names.get(h), names.get(a)
+            if h2 and a2 and (h2, a2) not in have:
+                games.append([day, h2, a2, x, y, season, []])
+                print("added", code, day, h2, x, y, a2)
+        games.sort(key=lambda g: g[:3])
+
 if os.environ.get("FOOTBALL_DATA_TOKEN"):
+    quicker_results(os.environ["FOOTBALL_DATA_TOKEN"])
+    time.sleep(60)
     champions_league(os.environ["FOOTBALL_DATA_TOKEN"])
+played = {(c, g[0], g[1]) for c, l in data["leagues"].items() for g in l["games"]}
+data["fixtures"] = [f for f in data["fixtures"] if (f["league"], f["date"], f["home"]) not in played]
 with open("data.json", "w") as f:
     json.dump(data, f)
