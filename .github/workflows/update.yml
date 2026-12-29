@@ -19,8 +19,19 @@ jobs:
       - run: python3 update.py
         env:
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+      - name: Deploy Convex
+        continue-on-error: true
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -n "$CONVEX_DEPLOY_KEY" ]; then
+            npm install convex@1
+            npx convex deploy --typecheck=disable
+          fi
+      - run: rm -rf node_modules package.json package-lock.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
       - id: deploy
         uses: actions/deploy-pages@v4
+
