@@ -67,7 +67,7 @@ def quicker_results(token):
     for code, comp in codes.items():
         time.sleep(7)  # free plan: 10 calls a minute
         try:
-            req = urllib.request.Request(f"https://api.football-data.org/v4/competitions/{comp}/matches?status=FINISHED", headers={"X-Auth-Token": token})
+            req = urllib.request.Request(f"https://api.football-data.org/v4/competitions/{comp}/matches", headers={"X-Auth-Token": token})
             matches = json.load(urllib.request.urlopen(req, timeout=60))["matches"]
         except Exception as e:
             print(comp, "skipped:", e)
@@ -103,6 +103,14 @@ def quicker_results(token):
                 games.append([day, h2, a2, x, y, season, []])
                 print("added", code, day, h2, x, y, a2)
         games.sort(key=lambda g: g[:3])
+        listed = {(f["home"], f["away"]) for f in data["fixtures"] if f["league"] == code}
+        last = (today + dt.timedelta(days=30)).isoformat()
+        for m in matches:
+            when = dt.datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/London"))
+            day = when.date().isoformat()
+            h, a = names.get(m["homeTeam"].get("shortName")), names.get(m["awayTeam"].get("shortName"))
+            if m["status"] in ("SCHEDULED", "TIMED") and h and a and today.isoformat() <= day <= last and (h, a) not in listed:
+                data["fixtures"].append({"league": code, "date": day, "time": when.strftime("%H:%M"), "home": h, "away": a, "odds": {}})
 
 if os.environ.get("FOOTBALL_DATA_TOKEN"):
     quicker_results(os.environ["FOOTBALL_DATA_TOKEN"])
@@ -110,5 +118,6 @@ if os.environ.get("FOOTBALL_DATA_TOKEN"):
     champions_league(os.environ["FOOTBALL_DATA_TOKEN"])
 played = {(c, g[0], g[1]) for c, l in data["leagues"].items() for g in l["games"]}
 data["fixtures"] = [f for f in data["fixtures"] if (f["league"], f["date"], f["home"]) not in played]
+data["fixtures"].sort(key=lambda f: (f["date"], f.get("time") or ""))
 with open("data.json", "w") as f:
     json.dump(data, f)

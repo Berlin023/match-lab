@@ -49,6 +49,8 @@ nav button[aria-current=true]{background:var(--lime);color:#0b3b2c}
 section table button{padding:7px 10px}
 :focus-visible{outline:3px solid #e0a100;outline-offset:2px}
 .go{display:block;text-align:center;padding:13px;border-radius:10px;background:var(--lime);color:#0b3b2c;font-weight:600;text-decoration:none}
+header{position:relative;min-height:84px;text-align:center;border:3px solid #ffffffb0;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 120'><g fill='none' stroke='white' stroke-width='2' ><g stroke-opacity='.55'><path d='M10 2V118M10 22H48V98H10M10 42H24V78H10M48 45Q60 60 48 75'/></g><path d='M10 44H2V76H10'/><path stroke-width='.7' d='M2 52H10M2 60H10M2 68H10M6 44V76'/></g></svg>") left center/auto 100% no-repeat,url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 120'><g fill='none' stroke='white' stroke-width='2' transform='matrix(-1 0 0 1 60 0)'><g stroke-opacity='.55'><path d='M10 2V118M10 22H48V98H10M10 42H24V78H10M48 45Q60 60 48 75'/></g><path d='M10 44H2V76H10'/><path stroke-width='.7' d='M2 52H10M2 60H10M2 68H10M6 44V76'/></g></svg>") right center/auto 100% no-repeat,url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 120'><g fill='none' stroke='white' stroke-opacity='.4' stroke-width='2'><circle cx='40' cy='60' r='34'/><path d='M40 0V120'/></g></svg>") center/auto 100% no-repeat,repeating-linear-gradient(90deg,#1b6b3f 0 40px,#20794a 40px 80px);text-shadow:0 1px 4px #000,0 0 8px #000}
+#tbl3 table{font-size:14px}
 </style></head><body>
 <header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Match Lab</h1><div id="when">Loading data…</div></header>
 <nav id="nav"><button data-t="predict">Predict</button><button data-t="matches">Matches</button><button data-t="slips">Bet slips</button><button data-t="results">My results</button><button data-t="table">Table</button><button data-t="guide">Guide</button></nav>
@@ -63,8 +65,8 @@ section table button{padding:7px 10px}
 <p>Colours: <span class="p blue">70%+</span> <span class="p green">55–69</span> <span class="p amber">40–54</span> <span class="p red">under 40</span></p>
 <h2>Save a prediction</h2><select id="mk"></select><button id="save">Save prediction</button> <button id="toslip">Add to bet slip</button><p id="added" aria-live="polite"></p>
 </section>
-<section id="matches"><p><a class="go" href="https://ke.soccerway.com/" target="_blank" rel="noopener">Live scores on Soccerway</a></p><h2>Match calendar</h2><div class="g"><button id="prev">Previous month</button><button id="next">Next month</button></div><h2 id="month"></h2><div id="cal"></div>
-<label>Team history<select id="team"></select></label><div id="list"></div></section>
+<section id="matches"><p><a class="go" href="https://ke.soccerway.com/" target="_blank" rel="noopener">Live scores on Soccerway</a></p><h2>Match calendar</h2><details><summary>📅 Filter by date</summary><div class="g"><button id="prev">Previous month</button><button id="next">Next month</button></div><h2 id="month"></h2><div id="cal"></div><button id="clear">Show all dates</button></details>
+<label>Team history<select id="team"></select></label><div id="list"></div><details><summary>League table</summary><div id="tbl3" class="scroll"></div></details></section>
 <section id="slips"><p><a class="go" href="https://www.betika.com/en-ke/" target="_blank" rel="noopener">Open Betika (18+)</a></p><h2>New bet slip</h2><p>Save predictions first, then tick the ones on your slip.</p><div id="legs"></div>
 <div class="g"><label>Stake (KSh)<input id="stake" type="number" min="1"></label><label>Total odds on slip<input id="total" type="number" step="0.01" min="1"></label></div>
 <label>Monthly spending limit (KSh)<input id="limit" type="number" min="0"></label><p id="spend"></p><label>Betika share link (optional)<input id="link" type="text" placeholder="Paste the link or share message"></label><button id="addslip">Save bet slip</button><h2>My bet slips</h2><div id="slist"></div></section>
@@ -145,7 +147,7 @@ function analyse(){
    +`<p>Green means the model sees more than 5% edge. It is not a sure win; check why the bookmaker disagrees.</p><h2>Form</h2>`
    +table(["","Scored","Conceded","O2.5","BTTS"],[...sets.map(([n,s])=>row([`${n} (${s.n})<br><small>${s.form} (oldest first)</small>`,s.f.toFixed(2),s.a.toFixed(2),s.o.toFixed(0)+"%",s.b.toFixed(0)+"%"])),
      row(["League average per team",M.toFixed(2),M.toFixed(2),lo.toFixed(0)+"%",lb.toFixed(0)+"%"])])
-   +`<p>League home goals ${LH.toFixed(2)}, away goals ${LA.toFixed(2)}.</p>`+h2h(h,a);
+   +`<p>League home goals ${LH.toFixed(2)}, away goals ${LA.toFixed(2)}.</p>`+buzz(h,a)+h2h(h,a);
 }
 let now,log=[];
 const tone=p=>{const n=Math.round(100*p);return n>=70?"blue":n>=55?"green":n>=40?"amber":"red"};
@@ -188,6 +190,7 @@ function showMatches(){
     :list("Upcoming",all.filter(x=>!x.score))+list("Latest results",all.filter(x=>x.score).slice(-15).reverse());
 }
 const move=n=>{const [y,m]=ym.split("-").map(Number);ym=new Date(y,m-1+n,15).toLocaleDateString("en-CA").slice(0,7);day="";showMatches()};
+$("clear").onclick=()=>{day="";$("team").value="";showMatches()};
 $("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
 $("cal").onclick=e=>{const d=e.target.dataset.d;if(d){day=day==d?"":d;$("team").value="";showMatches()}};
 $("team").onchange=()=>showMatches();
@@ -240,10 +243,14 @@ function showStats(){
   const kinds={h:"Home win",d:"Draw",a:"Away win",o15:"Over 1.5",o:"Over 2.5",u:"Under 2.5",o35:"Over 3.5",by:"BTTS yes"};
   $("stats").innerHTML=done.length?group("Market",r=>kinds[r.m])+group("Colour",r=>tone(r.p)):"<p>Success rates appear after your first settled prediction.</p>";
 }
+function buzz(h,a){const facts=[h,a].flatMap(t=>{const m=last10(t).reverse(),run=f=>{const i=m.findIndex(x=>!f(x));return i<0?m.length:i};
+  return [[run(x=>x.f>x.a),"wins in a row 🔥"],[run(x=>x.f>=x.a),"matches unbeaten 🛡️"],[run(x=>x.f>0),"matches scoring ⚽"],[run(x=>!x.a),"clean sheets in a row 🧤"],[run(x=>x.f<=x.a),"matches without a win 🥶"]]
+    .filter(([n])=>n>=3).map(([n,w])=>`<li><b>${t}</b>: ${n}${n==10?"+":""} ${w}</li>`)});
+  return facts.length?`<h2>Talking points</h2><ul>${facts.join("")}</ul>`:""}
 function h2h(h,a){const m=L.games.filter(g=>g[1]==h&&g[2]==a||g[1]==a&&g[2]==h).reverse();
   return "<h2>Head to head</h2>"+(m.length?`<table>${m.map(g=>`<tr><td>${g[0]}<br>${g[1]} v ${g[2]}</td><td>${g[3]} - ${g[4]}</td></tr>`).join("")}</table>`:"<p>No meetings in these two seasons.</p>")}
 $("test").onclick=()=>{
-  const real=L,t={},LH=avg(real.games,g=>g[3]),kinds={h:"Home win",d:"Draw",a:"Away win",o:"Over 2.5",u:"Under 2.5",by:"BTTS yes"};
+  const real=L,t={},C={"Win / draw / loss":[0,0,0],"Over / under 2.5":[0,0,0]},LH=avg(real.games,g=>g[3]),kinds={h:"Home win",d:"Draw",a:"Away win",o:"Over 2.5",u:"Under 2.5",by:"BTTS yes"};
   for(const g of real.games.filter(g=>g[5]==real.season)){
     const past=real.games.filter(x=>x[0]<g[0]);L={games:past,season:real.season};
     const hv=stats(last10(g[1],"home")),av=stats(last10(g[2],"away"));
@@ -251,12 +258,15 @@ $("test").onclick=()=>{
     const none=0;
     const [eh,ea]=base(g[1],g[2],past,g[0]);
     const P=probs(eh,ea),odds=g[6]||[];
+    const score=(name,ks,o)=>{if(!o.every(x=>x>1))return;const sum=o.reduce((s,x)=>s+1/x,0),c=C[name];c[0]++;
+      ks.forEach((k,i)=>{const y=+won[k](g[3],g[4]);c[1]+=(P[k]-y)**2;c[2]+=(1/o[i]/sum-y)**2})};
+    if(odds.length){score("Win / draw / loss",["h","d","a"],odds.slice(0,3));score("Over / under 2.5",["o","u"],odds.slice(3,5))}
     Object.keys(kinds).forEach((k,i)=>{const r=t[k]??={n:0,w:0,bets:0,profit:0},ok=won[k](g[3],g[4]),odd=k=="by"?0:odds[i];
       if(P[k]>=.55){r.n++;r.w+=ok}
       if(odd&&P[k]*odd-1>.05){r.bets++;r.profit+=ok?odd-1:-1}});
   }
   L=real;
-  $("bt").innerHTML=`<table><tr><th>${real.name} this season</th><th>Picks 55%+ correct</th><th>Value bets</th><th>Profit (units)</th></tr>${Object.entries(t).map(([k,r])=>`<tr><td>${kinds[k]}</td><td>${r.w}/${r.n}</td><td>${r.bets}</td><td>${r.bets?r.profit.toFixed(1):"–"}</td></tr>`).join("")}</table>`;
+  $("bt").innerHTML=`<table><tr><th>${real.name} this season</th><th>Picks 55%+ correct</th><th>Value bets</th><th>Profit (units)</th></tr>${Object.entries(t).map(([k,r])=>`<tr><td>${kinds[k]}</td><td>${r.w}/${r.n}</td><td>${r.bets}</td><td>${r.bets?r.profit.toFixed(1):"–"}</td></tr>`).join("")}</table><h2>Model v bookmaker</h2><table><tr><th>Error (lower is better)</th><th>Model</th><th>Bookmaker</th><th>Matches</th></tr>${Object.entries(C).map(([k,[n,m,b]])=>`<tr><td>${k}</td><td class="${n&&m<b?"v":""}">${n?(m/n).toFixed(3):"–"}</td><td class="${n&&b<m?"v":""}">${n?(b/n).toFixed(3):"–"}</td><td>${n}</td></tr>`).join("")}</table><p>Green marks whose percentages were closer to the real results. Small gaps may be luck.</p>`;
 };
 let limit=0;try{limit=+localStorage.getItem("limit")||0}catch(e){}
 $("limit").value=limit||"";
@@ -300,7 +310,7 @@ function showTable(){
     r.P++;r[k]++;r.F+=f;r.A+=a;r.pts+=k=="W"?3:k=="D"?1:0;r.form.push(k)}));
   const s=Object.values(t).sort((x,y)=>y.pts-x.pts||(y.F-y.A)-(x.F-x.A)||y.F-x.F);
   $("tbl").innerHTML=`<table><tr><th>Team</th>${["P","W","D","L","Goals","GD","Pts","Form"].map(h=>`<th>${h}</th>`).join("")}</tr>${s.map((r,i)=>`<tr><td>${i+1}. ${r.n}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.F}:${r.A}</td><td>${r.F-r.A}</td><td><b>${r.pts}</b></td><td style="white-space:nowrap">${r.form.slice(-5).map(k=>`<span class="${k}">${k}</span>`).join("")}</td></tr>`).join("")}</table><p><small>Points deductions are not included.</small></p>`;
-  $("tbl2").innerHTML=$("tbl").innerHTML;
+  $("tbl2").innerHTML=$("tbl3").innerHTML=$("tbl").innerHTML;
 }
 function setLeague(){
   L=D.leagues[$("league").value];
