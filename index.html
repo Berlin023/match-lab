@@ -69,10 +69,11 @@ section table button{padding:7px 10px}
 <div class="g"><label>Stake (KSh)<input id="stake" type="number" min="1"></label><label>Total odds on slip<input id="total" type="number" step="0.01" min="1"></label></div>
 <label>Monthly spending limit (KSh)<input id="limit" type="number" min="0"></label><p id="spend"></p><label>Betika share link (optional)<input id="link" type="text" placeholder="Paste the link or share message"></label><button id="addslip">Save bet slip</button><h2>My bet slips</h2><div id="slist"></div></section>
 <section id="results"><h2>My results</h2><div id="stats"></div><h2>Backtest this league</h2><button id="test">Run backtest</button><div id="bt" class="scroll"></div>
+<h2>Sync between devices</h2><label>Passcode<input id="code" type="password" autocomplete="off"></label><button id="connect">Connect and sync</button><p id="sync" aria-live="polite">Not connected.</p>
 <h2>Backup and restore</h2><button id="backup">Download backup</button><label>Restore from a backup file<input id="restore" type="file" accept=".json"></label><div id="log" class="scroll"></div><button id="csv">Download as spreadsheet (CSV)</button>
 </section>
 <section id="table"><h2>League table</h2><div id="tbl" class="scroll"></div></section>
-<section id="guide"><h2>How to use Match Lab</h2><p><b>Match Lab is a statistics tool, not a source of sure tips.</b> It is for over-18s only. You can lose money betting. Anyone who wants to earn money from this app must check Kenya’s gambling rules first.</p><h2>Quick start</h2><ol><li>Choose a league.</li><li>Pick an upcoming fixture, or choose the home and away teams.</li><li>Type in Betika’s odds. Replace any odds filled in automatically.</li><li>Read the chances and form.</li><li>To keep a prediction, choose a market and tap Save prediction before kick-off.</li></ol><h2>Predict</h2><ul><li>Model is the estimated chance. Odds imply is what the odds suggest, including the bookmaker’s margin.</li><li>Edge compares the two. Green means more than 5%, not a sure win.</li><li>Colours: blue 70% or more, green 55–69, amber 40–54, red under 40.</li><li>xG is expected goals; xGA is expected goals conceded. Fill in both teams’ figures, per match, or leave them blank.</li><li>For injuries, enter how much weaker a side is, for example 10.</li><li>BTTS means both teams to score. Over 2.5 means three goals or more.</li><li>Form and head-to-head are at the bottom.</li></ul><h2>Matches</h2><ul><li>Tap an outlined day to see its games, or pick a team for its history.</li><li>Tap Predict beside an upcoming game.</li></ul><h2>Bet slips</h2><ul><li>For a multiple bet, choose a league and game on Predict, pick a market and tap Add to bet slip. Repeat for other games or leagues, then open Bet slips.</li><li>Every selection must win for the slip to win, so each extra one lowers your chance.</li><li>Enter your stake and the total odds shown on your Betika slip.</li><li>You can edit or delete a slip until its first game starts. To record a slip from Betika only, paste its share link, enter stake and odds, then mark it Won or Lost.</li><li>Set a monthly limit. It warns you but cannot stop a bet on Betika.</li></ul><h2>My results</h2><ul><li>See success by market and colour, and download a spreadsheet.</li><li>Run backtest checks the model on this season’s earlier games. Good past results do not guarantee future ones.</li><li>Download a backup weekly. Restoring replaces the records on that device.</li></ul><h2>Good to know</h2><ul><li>Data is checked twice a day and results can arrive late.</li><li>Records stay in this browser only.</li><li>Betting is for over-18s. Never stake money you cannot afford to lose, and do not chase losses.</li></ul></section>
+<section id="guide"><h2>How to use Match Lab</h2><p><b>Match Lab is a statistics tool, not a source of sure tips.</b> It is for over-18s only. You can lose money betting. Anyone who wants to earn money from this app must check Kenya’s gambling rules first.</p><h2>Quick start</h2><ol><li>Choose a league.</li><li>Pick an upcoming fixture, or choose the home and away teams.</li><li>Type in Betika’s odds. Replace any odds filled in automatically.</li><li>Read the chances and form.</li><li>To keep a prediction, choose a market and tap Save prediction before kick-off.</li></ol><h2>Predict</h2><ul><li>Model is the estimated chance. Odds imply is what the odds suggest, including the bookmaker’s margin.</li><li>Edge compares the two. Green means more than 5%, not a sure win.</li><li>Colours: blue 70% or more, green 55–69, amber 40–54, red under 40.</li><li>xG is expected goals; xGA is expected goals conceded. Fill in both teams’ figures, per match, or leave them blank.</li><li>For injuries, enter how much weaker a side is, for example 10.</li><li>BTTS means both teams to score. Over 2.5 means three goals or more.</li><li>Form and head-to-head are at the bottom.</li></ul><h2>Matches</h2><ul><li>Tap an outlined day to see its games, or pick a team for its history.</li><li>Tap Predict beside an upcoming game.</li></ul><h2>Bet slips</h2><ul><li>For a multiple bet, choose a league and game on Predict, pick a market and tap Add to bet slip. Repeat for other games or leagues, then open Bet slips.</li><li>Every selection must win for the slip to win, so each extra one lowers your chance.</li><li>Enter your stake and the total odds shown on your Betika slip.</li><li>You can edit or delete a slip until its first game starts. To record a slip from Betika only, paste its share link, enter stake and odds, then mark it Won or Lost.</li><li>Set a monthly limit. It warns you but cannot stop a bet on Betika.</li></ul><h2>My results</h2><ul><li>See success by market and colour, and download a spreadsheet.</li><li>Run backtest checks the model on this season’s earlier games. Good past results do not guarantee future ones.</li><li>Download a backup weekly. Restoring replaces the records on that device.</li></ul><h2>Good to know</h2><ul><li>Data is checked twice a day and results can arrive late.</li><li>To share records between devices, enter your passcode under My results. Records stay in this browser only until then.<li>Betting is for over-18s. Never stake money you cannot afford to lose, and do not chase losses.</li></ul></section>
 <script>
 const $=id=>document.getElementById(id);
 const fields=(box,list)=>$(box).innerHTML=list.map(([id,t])=>`<label>${t}<input id="${id}" type="number" step="0.01" min="0" inputmode="decimal"></label>`).join("");
@@ -149,7 +150,7 @@ function analyse(){
 let now,log=[];
 const tone=p=>{const n=Math.round(100*p);return n>=70?"blue":n>=55?"green":n>=40?"amber":"red"};
 try{log=JSON.parse(localStorage.getItem("log"))||[]}catch(e){}
-const keep=()=>{try{localStorage.setItem("log",JSON.stringify(log))}catch(e){alert("Could not save on this device.")}};
+const keep=()=>{later();try{localStorage.setItem("log",JSON.stringify(log))}catch(e){alert("Could not save on this device.")}};
 const won={h:(x,y)=>x>y,d:(x,y)=>x==y,a:(x,y)=>x<y,o15:(x,y)=>x+y>1,o:(x,y)=>x+y>2,u:(x,y)=>x+y<3,o35:(x,y)=>x+y>3,by:(x,y)=>x>0&&y>0};
 function result(r){const g=D.leagues[r.league].games.find(g=>g[1]==r.h&&g[2]==r.a&&g[0]>=r.date);
   return g?{score:g[3]+"-"+g[4],ok:won[r.m](g[3],g[4])}:null}
@@ -193,7 +194,7 @@ $("team").onchange=()=>showMatches();
 $("list").onclick=e=>{const i=e.target.dataset.f;if(i!==undefined){$("fx").value=i;$("fx").onchange();go("predict")}};
 let slips=[],picked=new Set();
 try{slips=JSON.parse(localStorage.getItem("slips"))||[]}catch(e){}
-const keepSlips=()=>{try{localStorage.setItem("slips",JSON.stringify(slips))}catch(e){alert("Could not save on this device.")}};
+const keepSlips=()=>{later();try{localStorage.setItem("slips",JSON.stringify(slips))}catch(e){alert("Could not save on this device.")}};
 const total=()=>{const t=[...picked].reduce((p,i)=>p*(log[i].odd||0),1);$("total").value=picked.size&&t?t.toFixed(2):""};
 const label=r=>`${r.h} v ${r.a}: ${r.name}`;
 let editing=null;
@@ -265,8 +266,33 @@ $("backup").onclick=()=>{const a=document.createElement("a");a.href=URL.createOb
 $("restore").onchange=async e=>{try{const b=JSON.parse(await e.target.files[0].text());
   if(!Array.isArray(b.log)||!Array.isArray(b.slips))throw 0;
   if(!confirm("Replace the records on this device with the backup?"))return;
-  picked.clear();log=b.log;slips=b.slips;limit=+b.limit||0;$("limit").value=limit||"";keep();keepSlips();try{localStorage.setItem("limit",limit)}catch(x){}showLog();
+  picked.clear();localStorage.removeItem("base");log=b.log;slips=b.slips;limit=+b.limit||0;$("limit").value=limit||"";keep();keepSlips();try{localStorage.setItem("limit",limit)}catch(x){}showLog();
 }catch(x){alert("That is not a Match Lab backup file.")}e.target.value=""};
+const CLOUD="https://adjoining-perch-911.eu-west-1.convex.cloud";
+let timer,code="",busy=false;try{code=localStorage.getItem("code")||""}catch(e){}
+const later=()=>{if(code){clearTimeout(timer);timer=setTimeout(sync,1500)}};
+async function call(type,name,args){
+  const r=await (await fetch(`${CLOUD}/api/${type}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:"sync:"+name,args:{code,...args},format:"json"})})).json();
+  if(r.status!="success")throw new Error(r.errorMessage);return r.value}
+// keep everything from both sides, except items one side deleted since the last sync
+function merge(mine,theirs,base){
+  const M=new Map(mine.map(x=>[JSON.stringify(x),x])),T=new Map(theirs.map(x=>[JSON.stringify(x),x])),B=new Set(base);
+  return [...new Map([...T,...M])].filter(([k])=>!B.has(k)||M.has(k)&&T.has(k)).map(([,x])=>x)}
+async function sync(){
+  if(!code||busy||editing!==null)return;busy=true;$("sync").textContent="Syncing…";
+  try{
+    const remote=await call("query","load",{}),R=remote.data?JSON.parse(remote.data):{log:[],slips:[],limit:0};
+    let base={log:[],slips:[],limit:0};try{base=JSON.parse(localStorage.getItem("base"))||base}catch(e){}
+    log=merge(log,R.log,base.log);slips=merge(slips,R.slips,base.slips);
+    if(limit==base.limit)limit=R.limit;picked.clear();
+    if(!await call("mutation","save",{data:JSON.stringify({log,slips,limit}),rev:remote.rev}))throw new Error("Busy, try again");
+    localStorage.setItem("log",JSON.stringify(log));localStorage.setItem("slips",JSON.stringify(slips));localStorage.setItem("limit",limit);
+    localStorage.setItem("base",JSON.stringify({log:log.map(x=>JSON.stringify(x)),slips:slips.map(x=>JSON.stringify(x)),limit}));
+    $("limit").value=limit||"";showLog();$("sync").textContent="Synced at "+new Date().toLocaleTimeString();
+  }catch(e){$("sync").textContent=/passcode/i.test(e.message)?"Wrong passcode.":"Sync failed. Your records are still on this device."}
+  busy=false}
+$("connect").onclick=()=>{code=$("code").value.trim()||code;try{localStorage.setItem("code",code)}catch(e){}sync()};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)later()});
 function showTable(){
   const t={};
   L.games.filter(g=>g[5]==L.season).forEach(g=>[[g[1],g[3],g[4]],[g[2],g[4],g[3]]].forEach(([n,f,a])=>{
@@ -291,6 +317,6 @@ $("fx").onchange=()=>{const f=D.fixtures[$("fx").value];if($("fx").value){$("hom
 document.addEventListener("input",e=>{if(e.target.tagName=="INPUT")analyse()});
 fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{D=d;
   $("when").textContent="Data updated "+new Date(d.updated).toLocaleString();
-  $("league").innerHTML=opts(Object.entries(d.leagues).map(([k,l])=>[k,l.name]));setLeague();showLog();
+  $("league").innerHTML=opts(Object.entries(d.leagues).map(([k,l])=>[k,l.name]));setLeague();showLog();sync();
 }).catch(()=>$("when").textContent="No data yet. Run the workflow in the Actions tab, then reload.");
 </script></body></html>
