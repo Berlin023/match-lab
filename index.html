@@ -61,6 +61,10 @@ summary:hover,.leg:hover{filter:brightness(1.2);color:var(--good)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 header{min-height:135px;display:flex;flex-direction:column;justify-content:center;align-items:center}
 @media(max-width:500px){header{min-height:125px;background-size:auto 70%,auto 70%,auto 100%,auto}}
+header{position:sticky;top:6px;z-index:6;box-shadow:0 0 0 7px var(--bg)}
+#legs,#stake{scroll-margin-top:170px}
+@media(max-width:500px){header{min-height:92px;padding:10px}header h1{font-size:1.7rem}}
+#pick{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card);border:2px solid var(--good)}
 </style></head><body>
 <header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Match Lab</h1><div id="when">Loading data…</div></header>
 <nav id="nav"><button data-t="predict">Predict</button><button data-t="matches">Matches</button><button data-t="slips">Bet slips</button><button data-t="results">My results</button><button data-t="table">Table</button><button data-t="guide">Guide</button></nav>
@@ -152,7 +156,7 @@ function analyse(){
   const market=Object.keys(names).map(k=>{
     const odd=["h","d","a","o","u","by"].includes(k)?v(k):0, ev=odd?P[k]*odd-1:null;
     return row([names[k],`<span class="p ${tone(P[k])}">${pc(P[k])}</span>`,odd?pc(1/odd):"–",ev===null?"–":`<span class="${ev>.05?"v":""}">${(100*ev).toFixed(0)}%</span>`])});
-  out.innerHTML=(Math.min(ha.n,aa.n)<10?"<p><b>Limited history for one of these teams. Treat these figures with caution.</b></p>":"")+hero(h,a,P,eh,ea)+`<h2>Estimated chances</h2>`
+  out.innerHTML=(Math.min(ha.n,aa.n)<10?"<p><b>Limited history for one of these teams. Treat these figures with caution.</b></p>":"")+hero(h,a,P,eh,ea)+strongest(h,a,P)+`<h2>Estimated chances</h2>`
    +table(["Market","Model","Odds imply","Edge"],market)
    +`<p>Green means the model sees more than 5% edge. It is not a sure win; check why the bookmaker disagrees.</p><h2>Form</h2>`
    +table(["","Scored","Conceded","O2.5","BTTS"],[...sets.map(([n,s])=>row([`${n} (${s.n})<br><small>${s.form} (oldest first)</small>`,s.f.toFixed(2),s.a.toFixed(2),s.o.toFixed(0)+"%",s.b.toFixed(0)+"%"])),
@@ -164,7 +168,8 @@ const tone=p=>{const n=Math.round(100*p);return n>=70?"blue":n>=55?"green":n>=40
 try{log=JSON.parse(localStorage.getItem("log"))||[]}catch(e){}
 const keep=()=>{later();try{localStorage.setItem("log",JSON.stringify(log))}catch(e){alert("Could not save on this device.")}};
 const won={h:(x,y)=>x>y,d:(x,y)=>x==y,a:(x,y)=>x<y,o15:(x,y)=>x+y>1,o:(x,y)=>x+y>2,u:(x,y)=>x+y<3,o35:(x,y)=>x+y>3,by:(x,y)=>x>0&&y>0};
-function result(r){const g=D.leagues[r.league].games.find(g=>g[1]==r.h&&g[2]==r.a&&g[0]>=r.date);
+function result(r){
+  if(r.ft&&!D.leagues[r.league].games.some(g=>g[1]==r.h&&g[2]==r.a&&g[0]>=r.date))return {score:r.ft.join("-"),ok:won[r.m](r.ft[0],r.ft[1])};const g=D.leagues[r.league].games.find(g=>g[1]==r.h&&g[2]==r.a&&g[0]>=r.date);
   return g?{score:g[3]+"-"+g[4],ok:won[r.m](g[3],g[4])}:null}
 // fixture times are UK time; show them in this device's time
 function when(r){const day=d=>d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
@@ -180,7 +185,7 @@ function showLog(){
   log.map((r,i)=>[r,i]).sort((x,y)=>order(x[0]).localeCompare(order(y[0]))).forEach(([r,i])=>{const x=result(r);
     if(x){n++;w+=x.ok;if(r.odd)profit+=x.ok?r.odd-1:-1}else{seen.has(ident(r))?dup++:seen.add(ident(r))}
     const edge=r.odd?Math.round(100*(r.p*r.odd-1)):null;
-    (x?done:wait).push(`<tr><td><small>${when(r)}</small><br>${r.h} v ${r.a}<br><small>${r.name}, ${Math.round(100*r.p)}%${r.odd?` at ${r.odd}, edge ${edge}%`:", no odds"} ${stamp(r.saved)}</small></td><td>${x?x.score+(x.ok?" ✅":" ❌"):"Waiting"}</td><td><button data-i="${i}" aria-label="Delete">✕</button></td></tr>`)});
+    (x?done:wait).push(`<tr><td><small>${when(r)}</small><br>${r.h} v ${r.a}<br><small>${r.name}, ${Math.round(100*r.p)}%${r.odd?` at ${r.odd}, edge ${edge}%`:", no odds"} ${stamp(r.saved)}</small></td><td>${x?x.score+(x.ok?" ✅":" ❌"):`Waiting${r.date<=new Date().toLocaleDateString("en-CA")?`<br><button data-sc="${i}">Enter score</button>`:""}`}</td><td><button data-i="${i}" aria-label="Delete">✕</button></td></tr>`)});
   const box=(t,a,open)=>`<details ${open?"open":""}><summary>${t} (${a.length})</summary><div style="max-height:60vh;overflow:auto"><table>${a.join("")}</table></div></details>`;
   $("log").innerHTML=log.length?`<p>${w} of ${n} correct. Profit at 1 unit per prediction with odds: ${profit.toFixed(2)}</p>${dup?`<button data-dup="1">Remove ${dup} repeated prediction(s)</button>`:""}${box("Waiting",wait.reverse())}${box("Settled",done.reverse())}`:"<p>Nothing saved yet. Choose a market and tap Save prediction.</p>";
 }
@@ -191,7 +196,9 @@ $("save").onclick=()=>{if(!now)return;const m=$("mk").value,f=D.fixtures[$("fx")
   const i=log.findIndex(r=>ident(r)==ident(entry)&&!result(r));
   if(i<0)lastSaved=log.push(entry)-1;else{log[i]=entry;lastSaved=i}
   $("added").textContent=i<0?"Prediction saved.":"Already saved, so I updated it with the latest odds.";keep();showLog()};
-$("log").onclick=e=>{const i=e.target.dataset.i;
+$("log").onclick=e=>{const i=e.target.dataset.i,sc=e.target.dataset.sc;
+  if(sc!==undefined){const r=log[sc],v=(prompt(`Full-time score, ${r.h} then ${r.a}, for example 2-1`)||"").match(/^\s*(\d+)\s*-\s*(\d+)\s*$/);
+    if(v){const ft=[+v[1],+v[2]],set=q=>{if(q.league==r.league&&q.h==r.h&&q.a==r.a&&q.date==r.date)q.ft=ft};log.forEach(set);slips.forEach(s=>s.legs.forEach(set));keep();keepSlips();showLog()}return}
   if(e.target.dataset.dup&&confirm("Keep only the latest copy of each repeated prediction?")){const last=new Map(log.map((r,i)=>[ident(r),i]));log=log.filter((r,i)=>result(r)||last.get(ident(r))==i);picked.clear();keep();showLog()}if(i!==undefined){log.splice(i,1);picked.clear();$("total").value="";keep();showLog()}};
 $("csv").onclick=()=>{const t=["date,home,away,market,probability,odds,score,correct",...log.map(r=>{const x=result(r);return [r.date,r.h,r.a,r.name,r.p.toFixed(3),r.odd,x?"="+'"'+x.score+'"':"",x?x.ok:""].join()})].join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="predictions.csv";a.click()};
@@ -246,7 +253,7 @@ function showSlips(){
   const open=log.map((r,i)=>[r,i]).filter(([r])=>!result(r)).sort((x,y)=>order(x[0]).localeCompare(order(y[0])));
   const used=r=>slips.filter(s=>state(s)=="Waiting"&&s.legs.some(q=>q.league==r.league&&q.h==r.h&&q.a==r.a)).length;
   const wasOpen=$("legbox")?.open||picked.size;
-  $("legs").innerHTML=open.length?`<details id="legbox" ${wasOpen?"open":""}><summary>Waiting (${open.length})</summary><div style="max-height:60vh;overflow:auto">${[...open].reverse().map(([r,i])=>`<label class="leg"><input type="checkbox" data-i="${i}" ${picked.has(i)?"checked":""}><span><small>${when(r)}</small><br>${r.h} v ${r.a}<br><small>${r.name}${r.odd?" at "+r.odd:""} ${stamp(r.saved)}${used(r)?`. <b>Match already on ${used(r)} slip(s)</b>`:""}</small></span></label>`).join("")}</div></details>`:"<p>No upcoming saved predictions.</p>";
+  $("legs").innerHTML=open.length?`<details id="legbox" ${wasOpen?"open":""}><summary>Your Predictions (${open.length})</summary><div style="max-height:60vh;overflow:auto">${[...open].reverse().map(([r,i])=>`<label class="leg"><input type="checkbox" data-i="${i}" ${picked.has(i)?"checked":""}><span><small>${when(r)}</small><br>${r.h} v ${r.a}<br><small>${r.name}${r.odd?" at "+r.odd:""} ${stamp(r.saved)}${used(r)?`. <b>Match already on ${used(r)} slip(s)</b>`:""}</small></span></label>`).join("")}</div></details>`:"<p>No upcoming saved predictions.</p>";
   let n=0,w=0,staked=0,back=0;
   const rows=slips.map((s,i)=>{const st=state(s);if(st!="Waiting"){n++;staked+=s.stake;if(st=="Won"){w++;back+=s.stake*s.odds}}
     const lock=s.legs.length?locked(s):st!="Waiting",old=st=="Waiting"&&s.date&&Date.now()-Date.parse(s.date)>7*864e5;
@@ -286,6 +293,20 @@ function buzz(h,a){const facts=[h,a].flatMap(t=>{const m=last10(t).reverse(),run
   return [[run(x=>x.f>x.a),"wins in a row 🔥"],[run(x=>x.f>=x.a),"matches unbeaten 🛡️"],[run(x=>x.f>0),"matches scoring ⚽"],[run(x=>!x.a),"clean sheets in a row 🧤"],[run(x=>x.f<=x.a),"matches without a win 🥶"]]
     .filter(([n])=>n>=3).map(([n,w])=>`<li><b>${t}</b>: ${n}${n==10?"+":""} ${w}</li>`)});
   return facts.length?`<h2>Talking points</h2><ul>${facts.join("")}</ul>`:""}
+function strongest(h,a,P){
+  const A=last10(h),B=last10(a),M=L.games.filter(g=>g[1]==h&&g[2]==a||g[1]==a&&g[2]==h).map(g=>g[1]==h?[g[3],g[4]]:[g[4],g[3]]);
+  const rate=(m,f)=>avg(m,x=>+f(x.f,x.a));
+  const list=Object.entries({h:h+" win",d:"Draw",a:a+" win",o15:"Over 1.5",o:"Over 2.5",u:"Under 2.5",by:"BTTS yes"}).map(([k,name])=>{
+    const form=k=="h"?(rate(A,(f,c)=>f>c)+rate(B,(f,c)=>f<c))/2:k=="a"?(rate(B,(f,c)=>f>c)+rate(A,(f,c)=>f<c))/2:(rate(A,won[k])+rate(B,won[k]))/2;
+    const meet=M.length>=3?avg(M,g=>+won[k](g[0],g[1])):null;
+    const score=meet===null?(2*P[k]+form)/3:.6*P[k]+.3*form+.1*meet;
+    const odd=k=="o15"?0:parseFloat($(k).value)||0;
+    return {k,name,form,meet,score,p:P[k],odd,edge:odd?P[k]*odd-1:null}});
+  const top=list.filter(x=>x.k!="o15").sort((x,y)=>y.score-x.score)[0];
+  const value=list.filter(x=>x.edge>.05&&x.p>=.4&&x.form>=.4).sort((x,y)=>y.score-x.score)[0];
+  const pc=x=>Math.round(100*x)+"%";
+  const why=x=>`<b>${x.name}</b>: model ${pc(x.p)}, form ${pc(x.form)}${x.meet===null?"":", head-to-head "+pc(x.meet)}${x.odd?`, edge ${pc(x.edge)} at ${x.odd}`:""}`;
+  return `<div id="pick"><p>⭐ Most supported: ${why(top)}</p><p>💰 Best value: ${!list.some(x=>x.odd)?"enter odds to check.":value?why(value)+(value.edge>.25?". That is unusually high, so check team news.":""):"none at these odds. Consider skipping."}</p><small>Over 1.5 is left out of Most supported because it nearly always wins that contest. This is a summary of statistics, not a sure tip.</small></div>`}
 function h2h(h,a){const m=L.games.filter(g=>g[1]==h&&g[2]==a||g[1]==a&&g[2]==h).reverse();
   return "<h2>Head to head</h2>"+(m.length?`<table>${m.map(g=>`<tr><td>${g[0]}<br>${g[1]} v ${g[2]}</td><td>${g[3]} - ${g[4]}</td></tr>`).join("")}</table>`:"<p>No meetings in these two seasons.</p>")}
 $("test").onclick=()=>{

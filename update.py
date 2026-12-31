@@ -11,7 +11,23 @@ SEASONS = [f"{y%100:02d}{(y+1)%100:02d}" for y in (start-1, start)]
 
 def rows(path):
     req = urllib.request.Request(BASE + path, headers={"User-Agent": "personal-stats-app"})
-    text = urllib.request.urlopen(req, timeout=60).read().decode("utf-8-sig", errors="replace")
+    folder = os.path.expanduser("~/fdcache")
+    os.makedirs(folder, exist_ok=True)
+    saved = os.path.join(folder, path.replace("/", "_"))
+    now = dt.datetime.now(dt.timezone.utc)
+    midnight = now.replace(hour=3, minute=0, second=0, microsecond=0)
+    due = next(t for t in (midnight - dt.timedelta(days=i) for i in range(8)) if t <= now and t.weekday() in (0, 3))
+    if not os.path.exists(saved) or os.path.getmtime(saved) < due.timestamp():
+        try:
+            raw = urllib.request.urlopen(req, timeout=60).read()
+            with open(saved, "wb") as f:
+                f.write(raw)
+        except Exception as e:
+            if not os.path.exists(saved):
+                raise
+            print("using saved copy of", path, e)
+    with open(saved, "rb") as f:
+        text = f.read().decode("utf-8-sig", errors="replace")
     return list(csv.DictReader(io.StringIO(text)))
 
 def date(s):
