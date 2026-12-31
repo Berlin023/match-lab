@@ -51,6 +51,16 @@ section table button{padding:7px 10px}
 .go{display:block;text-align:center;padding:13px;border-radius:10px;background:var(--lime);color:#0b3b2c;font-weight:600;text-decoration:none}
 header{position:relative;min-height:84px;text-align:center;border:3px solid #ffffffb0;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 120'><g fill='none' stroke='white' stroke-width='2' ><g stroke-opacity='.55'><path d='M10 2V118M10 22H48V98H10M10 42H24V78H10M48 45Q60 60 48 75'/></g><path d='M10 44H2V76H10'/><path stroke-width='.7' d='M2 52H10M2 60H10M2 68H10M6 44V76'/></g></svg>") left center/auto 100% no-repeat,url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 120'><g fill='none' stroke='white' stroke-width='2' transform='matrix(-1 0 0 1 60 0)'><g stroke-opacity='.55'><path d='M10 2V118M10 22H48V98H10M10 42H24V78H10M48 45Q60 60 48 75'/></g><path d='M10 44H2V76H10'/><path stroke-width='.7' d='M2 52H10M2 60H10M2 68H10M6 44V76'/></g></svg>") right center/auto 100% no-repeat,url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 120'><g fill='none' stroke='white' stroke-opacity='.4' stroke-width='2'><circle cx='40' cy='60' r='34'/><path d='M40 0V120'/></g></svg>") center/auto 100% no-repeat,repeating-linear-gradient(90deg,#1b6b3f 0 40px,#20794a 40px 80px);text-shadow:0 1px 4px #000,0 0 8px #000}
 #tbl3 table{font-size:14px}
+body{font-size:14.5px}h1{font-size:2rem}h2{font-size:1.2rem}summary{font-size:14.5px}
+select,input{font-size:15px;padding:10px}button{font-size:13.5px;padding:9px 12px}td,th{padding:8px 6px}
+#hero b{font-size:1.35rem}nav button{font-size:11px}
+.leg{align-items:flex-start;padding:8px 0;margin:0;border-bottom:1px solid var(--line)}.leg input{margin-top:4px;padding:0}
+button,summary,.go,.leg{cursor:pointer;transition:transform .12s,filter .12s,box-shadow .12s}
+@media(hover:hover){button:hover,.go:hover{filter:brightness(1.18);transform:translateY(-2px);box-shadow:0 4px 10px #0004}
+summary:hover,.leg:hover{filter:brightness(1.2);color:var(--good)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+header{min-height:135px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+@media(max-width:500px){header{min-height:125px;background-size:auto 70%,auto 70%,auto 100%,auto}}
 </style></head><body>
 <header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Match Lab</h1><div id="when">Loading data…</div></header>
 <nav id="nav"><button data-t="predict">Predict</button><button data-t="matches">Matches</button><button data-t="slips">Bet slips</button><button data-t="results">My results</button><button data-t="table">Table</button><button data-t="guide">Guide</button></nav>
@@ -172,7 +182,7 @@ function showLog(){
     const edge=r.odd?Math.round(100*(r.p*r.odd-1)):null;
     (x?done:wait).push(`<tr><td><small>${when(r)}</small><br>${r.h} v ${r.a}<br><small>${r.name}, ${Math.round(100*r.p)}%${r.odd?` at ${r.odd}, edge ${edge}%`:", no odds"} ${stamp(r.saved)}</small></td><td>${x?x.score+(x.ok?" ✅":" ❌"):"Waiting"}</td><td><button data-i="${i}" aria-label="Delete">✕</button></td></tr>`)});
   const box=(t,a,open)=>`<details ${open?"open":""}><summary>${t} (${a.length})</summary><div style="max-height:60vh;overflow:auto"><table>${a.join("")}</table></div></details>`;
-  $("log").innerHTML=log.length?`<p>${w} of ${n} correct. Profit at 1 unit per prediction with odds: ${profit.toFixed(2)}</p>${dup?`<button data-dup="1">Remove ${dup} repeated prediction(s)</button>`:""}${box("Waiting",wait)}${box("Settled",done.reverse())}`:"<p>Nothing saved yet. Choose a market and tap Save prediction.</p>";
+  $("log").innerHTML=log.length?`<p>${w} of ${n} correct. Profit at 1 unit per prediction with odds: ${profit.toFixed(2)}</p>${dup?`<button data-dup="1">Remove ${dup} repeated prediction(s)</button>`:""}${box("Waiting",wait.reverse())}${box("Settled",done.reverse())}`:"<p>Nothing saved yet. Choose a market and tap Save prediction.</p>";
 }
 let lastSaved=null;
 $("save").onclick=()=>{if(!now)return;const m=$("mk").value,f=D.fixtures[$("fx").value];
@@ -234,9 +244,9 @@ const same=(x,y)=>x.h==y.h&&x.a==y.a&&x.m==y.m&&x.date==y.date;
 const safe=u=>/^https:\/\/(www\.)?betika\.com\/[\w\-\/?=&.%]*$/.test(u||"");
 function showSlips(){
   const open=log.map((r,i)=>[r,i]).filter(([r])=>!result(r)).sort((x,y)=>order(x[0]).localeCompare(order(y[0])));
-  const days={};open.forEach(([r,i])=>(days[r.date]??=[]).push([r,i]));
   const used=r=>slips.filter(s=>state(s)=="Waiting"&&s.legs.some(q=>q.league==r.league&&q.h==r.h&&q.a==r.a)).length;
-  $("legs").innerHTML=Object.values(days).map((a,k)=>`<details ${k==0||a.some(([,i])=>picked.has(i))?"open":""}><summary>${when({date:a[0][0].date})} (${a.length})</summary>${a.map(([r,i])=>`<label class="leg"><input type="checkbox" data-i="${i}" ${picked.has(i)?"checked":""}><span>${label(r)}${r.odd?" at "+r.odd:""}<br><small>${when(r)} ${stamp(r.saved)}${used(r)?`. <b>Match already on ${used(r)} slip(s)</b>`:""}</small></span></label>`).join("")}</details>`).join("")||"<p>No upcoming saved predictions.</p>";
+  const wasOpen=$("legbox")?.open||picked.size;
+  $("legs").innerHTML=open.length?`<details id="legbox" ${wasOpen?"open":""}><summary>Waiting (${open.length})</summary><div style="max-height:60vh;overflow:auto">${[...open].reverse().map(([r,i])=>`<label class="leg"><input type="checkbox" data-i="${i}" ${picked.has(i)?"checked":""}><span><small>${when(r)}</small><br>${r.h} v ${r.a}<br><small>${r.name}${r.odd?" at "+r.odd:""} ${stamp(r.saved)}${used(r)?`. <b>Match already on ${used(r)} slip(s)</b>`:""}</small></span></label>`).join("")}</div></details>`:"<p>No upcoming saved predictions.</p>";
   let n=0,w=0,staked=0,back=0;
   const rows=slips.map((s,i)=>{const st=state(s);if(st!="Waiting"){n++;staked+=s.stake;if(st=="Won"){w++;back+=s.stake*s.odds}}
     const lock=s.legs.length?locked(s):st!="Waiting",old=st=="Waiting"&&s.date&&Date.now()-Date.parse(s.date)>7*864e5;
