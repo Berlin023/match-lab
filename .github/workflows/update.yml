@@ -16,6 +16,11 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/fdcache
+          key: fd-${{ github.run_id }}
+          restore-keys: fd-
       - run: python3 update.py
         env:
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
@@ -34,4 +39,3 @@ jobs:
           path: .
       - id: deploy
         uses: actions/deploy-pages@v4
-
