@@ -88,7 +88,7 @@ header,header h1,header h1 img{transition:min-height .2s,padding .2s,font-size .
 <label>Show<select id="scope"><option value="">Selected league</option><option value="all">All competitions: upcoming</option></select></label><label>Team history<select id="team"></select></label><div id="list"></div><details><summary>League table</summary><div id="tbl3" class="scroll"></div></details></section>
 <section id="slips"><p><a class="go" href="https://www.betika.com/en-ke/" target="_blank" rel="noopener">Open Betika (18+)</a></p><h2>New bet slip</h2><p>Save predictions first, then tick the ones on your slip.</p><div id="legs"></div>
 <div class="g"><label>Stake (KSh)<input id="stake" type="number" min="1"></label><label>Total odds on slip<input id="total" type="number" step="0.01" min="1"></label></div>
-<label>Monthly spending limit (KSh)<input id="limit" type="number" min="0"></label><p id="spend"></p><label>Betika share link (optional)<input id="link" type="text" placeholder="Paste the link or share message"></label><button id="addslip">Save bet slip</button><h2>My bet slips</h2><div id="slist"></div></section>
+<label>Monthly spending limit (KSh)<input id="limit" type="number" min="0"></label><p id="spend"></p><label>Betika share link (optional)<input id="link" type="text" placeholder="Paste the link or share message"></label><div id="warn" aria-live="polite"></div><button id="addslip">Save bet slip</button><h2>My bet slips</h2><div id="slist"></div></section>
 <section id="results"><h2>My results</h2><div id="stats"></div><h2>Backtest this league</h2><button id="test">Run backtest</button><div id="bt" class="scroll"></div>
 <h2>Sync between devices</h2><label>Passcode<input id="code" type="password" autocomplete="off"></label><button id="connect">Connect and sync</button><p id="sync" aria-live="polite">Not connected.</p>
 <h2>Backup and restore</h2><button id="backup">Download backup</button><label>Restore from a backup file<input id="restore" type="file" accept=".json"></label><div id="log" class="scroll"></div><button id="csv">Download as spreadsheet (CSV)</button>
@@ -200,7 +200,17 @@ function showLog(){
 let lastSaved=null;
 $("save").onclick=()=>{if(!now)return;const m=$("mk").value,f=D.fixtures[$("fx").value];
   const lg=$("league").value,fix=$("fx").value&&f?f:D.fixtures.find(x=>x.league==lg&&x.home==now.h&&x.away==now.a);
-  const entry={date:fix?fix.date:new Date().toLocaleDateString("en-CA"),time:fix?fix.time||"00:00":"23:59",league:lg,h:now.h,a:now.a,m,name:now.names[m],p:now.P[m],odd:$(m)?parseFloat($(m).value)||0:0,saved:new Date().toISOString()};
+  const london=d=>d.toLocaleString("sv-SE",{timeZone:"Europe/London"});
+  let date,time;
+  if(fix){date=fix.date;time=fix.time||"00:00"}else{
+    const v=prompt("This match is not in the fixture list. Enter its kick-off date and time (your time), for example 2027-01-09 18:00");
+    if(v===null)return;
+    const p=v.trim().match(/^(\d{4})-(\d\d)-(\d\d)\s+(\d{1,2}):(\d\d)$/);
+    if(!p){alert("Not saved. Use the form 2027-01-09 18:00.");return}
+    [date,time]=london(new Date(+p[1],p[2]-1,+p[3],+p[4],+p[5])).split(" ");time=time.slice(0,5)}
+  if(london(new Date())>=date+" "+time){alert("Not saved. This match has already kicked off.");return}
+  const entry={date,time,league:lg,h:now.h,a:now.a,m,name:now.names[m],p:now.P[m],odd:$(m)?parseFloat($(m).value)||0:0,saved:new Date().toISOString()};
+  if(result(entry)){alert("Not saved. This match already has a result.");return}
   const i=log.findIndex(r=>ident(r)==ident(entry)&&!result(r));
   if(i<0)lastSaved=log.push(entry)-1;else{log[i]=entry;lastSaved=i}
   $("added").textContent=i<0?"Prediction saved.":"Already saved, so I updated it with the latest odds.";keep();showLog()};
@@ -250,7 +260,7 @@ $("list").onclick=e=>{if(e.target.dataset.more){more+=40;showMatches();return}co
 let slips=[],picked=new Set();
 try{slips=JSON.parse(localStorage.getItem("slips"))||[]}catch(e){}
 const keepSlips=()=>{later();try{localStorage.setItem("slips",JSON.stringify(slips))}catch(e){alert("Could not save on this device.")}};
-const total=()=>{const t=[...picked].reduce((p,i)=>p*(log[i].odd||0),1);$("total").value=picked.size&&t?t.toFixed(2):""};
+const total=()=>{setTimeout(warn);const t=[...picked].reduce((p,i)=>p*(log[i].odd||0),1);$("total").value=picked.size&&t?t.toFixed(2):""};
 const label=r=>`${r.h} v ${r.a}: ${r.name}`;
 let editing=null;
 const state=s=>{if(!s.legs.length)return s.manual||"Waiting";const x=s.legs.map(result);return x.some(r=>r&&!r.ok)?"Lost":x.every(r=>r)?"Won":"Waiting"};
@@ -268,7 +278,12 @@ function showSlips(){
     const lock=s.legs.length?locked(s):st!="Waiting",old=st=="Waiting"&&s.date&&Date.now()-Date.parse(s.date)>7*864e5;
     return `<details><summary>${st=="Won"?"✅":st=="Lost"?"❌":"⏳"} ${s.legs.length||"Betika"} ${s.legs.length?"pick(s)":"slip"}, KSh ${s.stake} at ${s.odds}<br><small>${st} ${stamp(s.saved)||s.date||""}</small></summary>${s.legs.map(r=>`<p>${label(r)}${r.odd?" at "+r.odd:""}<br><small>${when(r)}${result(r)?" · "+result(r).score+(result(r).ok?" ✅":" ❌"):""}</small></p>`).join("")}${safe(s.link)?`<p><a href="${s.link}" target="_blank" rel="noopener">Open on Betika</a></p>`:""}<p>${!s.legs.length&&st=="Waiting"?`<button data-w="${i}">Won</button> <button data-l="${i}">Lost</button> `:""}${lock?"":`<button data-e="${i}">Edit</button> `}${!lock||old?`<button data-s="${i}" aria-label="Delete">Delete</button>`:""}</p></details>`}).reverse();
   $("spend").innerHTML=`Staked this month: KSh ${spent()}${limit?" of KSh "+limit:""}${limit&&spent()>=limit?". <b>Limit reached.</b>":""}`;
-  $("slist").innerHTML=`<p>Slips won: ${w} of ${n}${n?` (${Math.round(100*w/n)}%)`:""}. Staked KSh ${staked}, returned KSh ${back.toFixed(0)}, net KSh ${(back-staked).toFixed(0)}.</p>${rows.join("")}`;
+  const kinds={Singles:[],Doubles:[],"3 or more":[],"Betika link only":[]};
+  slips.filter(s=>state(s)!="Waiting").forEach(s=>kinds[["Betika link only","Singles","Doubles"][s.legs.length]||"3 or more"].push(s));
+  const split=Object.entries(kinds).filter(([,a])=>a.length).map(([k,a])=>{const win=a.filter(s=>state(s)=="Won"),net=win.reduce((t,s)=>t+s.stake*s.odds,0)-a.reduce((t,s)=>t+s.stake,0);
+    return `<tr><td>${k}</td><td>${win.length}/${a.length}</td><td>${net.toFixed(0)}</td></tr>`}).join("");
+  setTimeout(warn);
+  $("slist").innerHTML=(split?`<table><tr><th>Slip type</th><th>Won</th><th>Net KSh</th></tr>${split}</table>`:"")+`<p>Slips won: ${w} of ${n}${n?` (${Math.round(100*w/n)}%)`:""}. Staked KSh ${staked}, returned KSh ${back.toFixed(0)}, net KSh ${(back-staked).toFixed(0)}.</p>${rows.join("")}`;
 }
 $("legs").onchange=e=>{const i=+e.target.dataset.i;e.target.checked?picked.add(i):picked.delete(i);
   total()};
@@ -376,6 +391,13 @@ async function sync(){
   busy=false}
 $("connect").onclick=()=>{code=$("code").value.trim()||code;try{localStorage.setItem("code",code)}catch(e){}sync()};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)later()});
+function warn(){
+  const a=[...picked].map(i=>log[i]).filter(Boolean),notes=[];
+  a.filter(r=>r.odd&&r.p*r.odd<1).forEach(r=>notes.push(`${label(r)}: price too short (edge ${Math.round(100*(r.p*r.odd-1))}%).`));
+  if(a.length>2){const same=new Set(a.map(r=>r.h+r.a)).size<a.length;
+    notes.push(same?`${a.length} selections, some from the same match, so the chance cannot be worked out by multiplying.`:`${a.length} selections. By the model, all of them win only about ${Math.round(100*a.reduce((t,r)=>t*r.p,1))}% of the time.`)}
+  $("warn").innerHTML=notes.length?`<div class="card" style="border-color:#e0a100;border-width:2px"><b>⚠️ Before you bet</b>${notes.map(n=>`<p>${n}</p>`).join("")}</div>`:"";
+}
 function draft(){try{localStorage.setItem("draft",JSON.stringify({keys:[...picked].map(i=>ident(log[i])),stake:$("stake").value,total:$("total").value,link:$("link").value}))}catch(e){}}
 function restoreDraft(){try{const d=JSON.parse(localStorage.getItem("draft"));if(!d)return;
   picked=new Set(d.keys.map(k=>log.findIndex(r=>ident(r)==k&&!result(r))).filter(i=>i>=0));
