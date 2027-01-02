@@ -70,6 +70,8 @@ header.small{min-height:46px;padding:4px 10px}header.small h1{font-size:1.25rem}
 header,header h1,header h1 img{transition:min-height .2s,padding .2s,font-size .2s,width .2s,height .2s}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
 .sc{max-height:55vh;overflow-y:auto;margin-top:8px;scrollbar-width:thin}
+input:not([type=checkbox]):not([type=file]){height:26px;padding:1px 8px;font-size:14px;border-radius:7px}
+[data-sc],[data-leg]{font-size:11px;padding:2px 7px;border-radius:6px}
 </style></head><body>
 <header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Match Lab</h1><div id="when">Loading data…</div></header>
 <nav id="nav"><button data-t="predict">Predict</button><button data-t="matches">Matches</button><button data-t="slips">Bet slips</button><button data-t="results">My results</button><button data-t="table">Table</button><button data-t="guide">Guide</button></nav>
@@ -263,7 +265,7 @@ let slips=[],picked=new Set();
 try{slips=JSON.parse(localStorage.getItem("slips"))||[]}catch(e){}
 const keepSlips=()=>{later();try{localStorage.setItem("slips",JSON.stringify(slips))}catch(e){alert("Could not save on this device.")}};
 const total=()=>{setTimeout(warn);const t=[...picked].reduce((p,i)=>p*(log[i].odd||0),1);$("total").value=picked.size&&t?t.toFixed(2):""};
-const label=r=>`${r.h} v ${r.a}: ${r.name}`;
+const label=r=>`${r.h} v ${r.a}: ${r.name} ${Math.round(100*r.p)}%`;
 let editing=null;
 const state=s=>{if(!s.legs.length)return s.manual||"Waiting";const x=s.legs.map(result);return x.some(r=>r&&!r.ok)?"Lost":x.every(r=>r)?"Won":"Waiting"};
 const locked=s=>{const uk=new Date().toLocaleString("sv-SE",{timeZone:"Europe/London"});return s.legs.some(r=>result(r)||uk>=r.date+" "+(r.time||"00:00"))};
@@ -273,7 +275,7 @@ function showSlips(){
   const open=log.map((r,i)=>[r,i]).filter(([r])=>!result(r)).sort((x,y)=>order(x[0]).localeCompare(order(y[0])));
   const used=r=>slips.filter(s=>state(s)=="Waiting"&&s.legs.some(q=>q.league==r.league&&q.h==r.h&&q.a==r.a)).length;
   const at=$("legscroll")?.scrollTop||0;
-  $("legs").innerHTML=open.length?`<div class="card"><b>Your Predictions (${open.length})</b><div class="sc" id="legscroll">${[...open].sort((x,y)=>newest(x[0],y[0])).map(([r,i])=>`<label class="leg"><input type="checkbox" data-i="${i}" ${picked.has(i)?"checked":""}><span><small>${when(r)}</small><br>${r.h} v ${r.a}<br><small>${r.name}${r.odd?" at "+r.odd:""} ${stamp(r.saved)}${used(r)?`. <b>Match already on ${used(r)} slip(s)</b>`:""}</small></span></label>`).join("")}</div></div>`:"<p>No upcoming saved predictions.</p>";
+  $("legs").innerHTML=open.length?`<div class="card"><b>Your Predictions (${open.length})</b><div class="sc" id="legscroll">${[...open].sort((x,y)=>newest(x[0],y[0])).map(([r,i])=>`<label class="leg"><input type="checkbox" data-i="${i}" ${picked.has(i)?"checked":""}><span><small>${when(r)}</small><br>${r.h} v ${r.a}<br><small>${r.name} ${Math.round(100*r.p)}%${r.odd?" at "+r.odd:""} ${stamp(r.saved)}${used(r)?`. <b>Match already on ${used(r)} slip(s)</b>`:""}</small></span></label>`).join("")}</div></div>`:"<p>No upcoming saved predictions.</p>";
   if($("legscroll"))$("legscroll").scrollTop=at;
   let n=0,w=0,staked=0,back=0;
   const rows=slips.map((s,i)=>{const st=state(s);if(st!="Waiting"){n++;staked+=s.stake;if(st=="Won"){w++;back+=s.stake*s.odds}}
